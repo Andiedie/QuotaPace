@@ -13,6 +13,14 @@ def account_key(provider, user):
     return hashlib.sha256((provider + '\0' + user.strip().lower()).encode()).hexdigest()
 
 
+def clean_remark(value):
+    if not isinstance(value, str):
+        return None
+    printable = ''.join(ch if ch.isprintable() else ' ' for ch in value[:4096])
+    text = ' '.join(printable.split())
+    return text[:120].rstrip() or None
+
+
 def snapshot(providers):
     root = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'magpie'
     records = json.loads((root / 'providers.json').read_text())['providers']
@@ -26,6 +34,11 @@ def snapshot(providers):
             for user, value in (record.get(key) or {}).items():
                 entry = result[provider].setdefault(account_key(provider, user), {})
                 entry[field] = value
+        for user, value in (record.get('accountNames') or {}).items():
+            remark = clean_remark(value)
+            if remark:
+                entry = result[provider].setdefault(account_key(provider, user), {})
+                entry['remark'] = remark
     # Magpie resolves native active accounts and expired timed stops for this list.
     executable = shutil.which('magpie')
     if not executable:
@@ -35,9 +48,12 @@ def snapshot(providers):
                           stderr=subprocess.DEVNULL, timeout=12))
     for account in accounts:
         provider, user = account['agent'], account.get('user')
-        if provider in result and user and isinstance(account.get('on'), bool):
+        if provider in result and user:
             entry = result[provider].setdefault(account_key(provider, user), {})
-            entry['enabled'] = account['on']
+            if isinstance(account.get('on'), bool):
+                entry['enabled'] = account['on']
+            if 'alias' in account:
+                entry['remark'] = clean_remark(account.get('alias'))
     logins = root / 'logins.json'
     if logins.exists():
         data = json.loads(logins.read_text())

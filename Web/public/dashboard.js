@@ -225,14 +225,31 @@ const privacy = $('privacy');
 const names = new WeakMap();
 let emailsHidden = false;
 function ownerName(account,number) {
-  const name = el('strong','owner');
+  const name = el('span','owner');
   names.set(name,{account,number});
   updateName(name);
   return name;
 }
 function updateName(node) {
   const {account, number} = names.get(node);
-  node.textContent = emailsHidden ? `账号 ${number}` : owner(account);
+  node.replaceChildren();
+  if (emailsHidden) {
+    node.textContent = `账号 ${number}`;
+    node.removeAttribute('title');
+    return;
+  }
+  const email = account.email?.trim();
+  const remark = account.remark?.trim();
+  if (remark) {
+    node.append(el('strong','remark',remark));
+    if (email) {
+      node.append(' ', el('span','email',email));
+      node.title = email;
+    }
+    return;
+  }
+  node.removeAttribute('title');
+  node.textContent = owner(account);
 }
 function applyPrivacy(hide) {
   emailsHidden = hide;

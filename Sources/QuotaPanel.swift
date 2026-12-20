@@ -451,9 +451,9 @@ final class QuotaPanel: NSViewController {
         + 2
     }
   }
-  private func accountHeader(_ title: String, failed: Bool, plan: String, age: String, y: CGFloat)
-    -> CGFloat
-  {
+  private func accountHeader(
+    _ identity: (name: String, detail: String?), failed: Bool, plan: String, age: String, y: CGFloat
+  ) -> CGFloat {
     let right: CGFloat = prefs.server == nil ? 374 : 402
     let stamp = content.text(
       age, 0, y + 1, 110, 11.5, .regular,
@@ -461,7 +461,7 @@ final class QuotaPanel: NSViewController {
     fit(stamp, width: 115)
     stamp.frame.origin.x = right - stamp.frame.width
     let badge = content.text(plan, 0, y + 1, 155, 11.5, .medium, detailInk)
-    let name = content.text(title, 35, y, 250, 13, .medium)
+    let name = content.identity(identity.name, identity.detail, 35, y, 250, 13, detailInk)
     fit(name, width: right - name.frame.minX)
     fit(badge, width: stamp.frame.minX - name.frame.minX - 18)
     if name.frame.maxX + badge.frame.width + 20 <= stamp.frame.minX {
@@ -478,6 +478,7 @@ final class QuotaPanel: NSViewController {
   private func accountRow(at index: Int, in g: Group) {
     let a = g.accounts[index]
     let name = g.accountName(at: index, emailsHidden: emailsHidden)
+    let identity = g.accountIdentity(at: index, emailsHidden: emailsHidden)
     let row = Disclosure.account(g.id, a.id)
     content.line(pos, 18)
     let y = pos
@@ -488,7 +489,7 @@ final class QuotaPanel: NSViewController {
     let firstLine = y + 6
     arrow(row, 22, firstLine + 2)
     let plan = a.planSummary(g.provider)
-    let body = y + accountHeader(name, failed: a.failed, plan: plan, age: ageText, y: firstLine)
+    let body = y + accountHeader(identity, failed: a.failed, plan: plan, age: ageText, y: firstLine)
     let reload =
       prefs.server == nil
       ? refresh(content, .account(g.id, a.id), 377, y + 1, "刷新 " + name) : nil

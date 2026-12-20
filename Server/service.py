@@ -216,6 +216,8 @@ def merge(old, items):
             prev = dict(prev, read=None)
         if missing_week or a.get("failed") or (a.get("read") or 0) < (prev.get("read") or 0):
             a.update(prev, failed=True)
+        elif "remark" not in a and prev.get("remark"):
+            a["remark"] = prev["remark"]
     return items
 
 

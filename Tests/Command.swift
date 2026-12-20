@@ -172,6 +172,20 @@ import Foundation
       !anon.contains("@") && !anon.contains("a71c") && !anon.contains("A71C")
         && !anon.contains("accountKey")
         && anon.contains("账号 1"), "hidden details and schedule")
+    var remarked = a
+    remarked.remark = "Aster"
+    snap.groups["local|codex"]?.accounts = [remarked]
+    let namedJson = try await json(["codex", "A71C"])
+    check(
+      namedJson["remark"] as? String == "Aster" && namedJson["email"] as? String == a.email,
+      "visible JSON keeps remark beside email")
+    let namedHidden = try await answer(["codex", "--hide-email"])
+    check(
+      namedHidden.contains("账号 1") && !namedHidden.contains("Aster") && !namedHidden.contains("@"),
+      "hidden terminal removes remark and email")
+    let namedVisible = try await answer(["codex"])
+    check(namedVisible.contains("Aster  lin@example.org"), "visible terminal shows both identity parts")
+    snap.groups["local|codex"]?.accounts = [a]
     let byEmail = try await json(["codex", "LIN@example.org", "--remaining"])
     check(byEmail["code"] as? String == "A71C", "lookup by email")
     prefs.server = ServerLink(

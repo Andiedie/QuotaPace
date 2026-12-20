@@ -1,5 +1,10 @@
 # 更新记录
 
+## QuotaPace 1.7.1
+
+- macOS 1.7.1 和 Web 1.7.1：账号行按 Magpie 备注显示身份。有备注时备注名加粗在前，邮箱以较浅的常规字重跟在后面；没有备注时仍只显示邮箱。点眼睛隐藏邮箱时，备注名和邮箱一起替换为中性账号编号。备注只出现在有权查看明细的账号响应和 Mac 账号快照中，不进入汇总、预测、桌面小组件或公开资源。
+- 服务端从 Magpie 账号接口读取备注；Mac 本机来源从 `magpie accounts --json` 的 `alias` 或 `providers.json` 的账号备注读取。命令行 JSON 的账号明细增加可选 `remark` 字段。
+
 ## QuotaPace 1.7.0
 
 - macOS / Web 1.7.0、Android / iPad 1.1.0：在来源中分别管理原生 Gemini CLI 和服务器上的 agys Profile。每个入口可以启停、选择套餐，单独设置 5 小时和每周上限。

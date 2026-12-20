@@ -18,7 +18,7 @@ Check Claude, Codex and Gemini usage in a browser, in the Mac menu bar, or on iP
 
 <p align="center">
   <img width="398" src="docs/images/overview.png" alt="Weekly quota remaining for Codex, Claude, Fable and Gemini, with the next reset for each">
-  <img width="330" src="docs/images/windows.png" alt="Two Claude accounts in dark mode with 5-hour, weekly and Fable limits and upcoming resets">
+  <img width="330" src="docs/images/windows.png" alt="Two Claude accounts in dark mode with remarks in bold before muted email addresses, plus 5-hour, weekly and Fable limits">
 </p>
 
 <p align="center"><em>The macOS screenshots use sample accounts and quota readings.</em></p>
@@ -137,9 +137,9 @@ Sync reads the latest stored measurements. Set one age threshold for automatic r
 
 ## Privacy and support
 
-Account details show email addresses by default. Before sharing your screen, select the eye in the toolbar to replace addresses and account labels with temporary numbers. The same account keeps its number in the full list and in Fable. Select the crossed-out eye to show addresses again. The choice applies to the current browser tab or app session. Quotas, plans and balances remain visible.
+On macOS and Web, account details show Magpie remarks before email addresses by default: the remark is emphasized and the mailbox follows in muted text, while accounts without a remark still show the mailbox. Before sharing your screen, select the eye in the toolbar to replace remarks, addresses and account labels with temporary numbers together. The same account keeps its number in the full list and in Fable. Select the crossed-out eye to show both again. The choice applies to the current browser tab or app session. Quotas, plans and balances remain visible.
 
-Private server snapshots include email addresses, usage, balances and expiry dates. Local Mac snapshots omit emails and card IDs. The server stores gateway keys for managed sources. Local mode uses macOS Keychain.
+Private server snapshots include remarks, email addresses, usage, balances and expiry dates. Local Mac snapshots omit emails and card IDs but keep remarks for local display. The server stores gateway keys for managed sources. Local mode uses macOS Keychain.
 
 [Report a problem](https://github.com/Andiedie/QuotaPace/issues/new?template=bug_report.md) or [suggest a feature](https://github.com/Andiedie/QuotaPace/issues/new) in English or Chinese. Include your platform, device and app versions, what you did and what you expected to see. Please use fictional numbers and leave out keys, gateway addresses, configuration files and snapshots.
 

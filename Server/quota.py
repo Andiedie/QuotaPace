@@ -57,6 +57,26 @@ def display_email(value):
     return match.group() if match and len(match.group()) <= 254 else None
 
 
+def display_remark(value, user=None):
+    """Keep a user-set Magpie remark, rejecting labels derived from the account identity."""
+    if not isinstance(value, str):
+        return None
+    printable = "".join(ch if ch.isprintable() else " " for ch in value[:4096])
+    text = " ".join(printable.split())
+    if not text:
+        return None
+    if isinstance(user, str):
+        identity = user.strip().casefold()
+        candidates = {identity}
+        email = display_email(user)
+        if email:
+            address = email.casefold()
+            candidates.update({address, address.split("@", 1)[0]})
+        if text.casefold() in candidates:
+            return None
+    return text[:120].rstrip()
+
+
 def agy_windows(report):
     command = report.get("command") or {}
     if report.get("status") != "SUCCESS" or command.get("name") != "usage":
@@ -228,6 +248,8 @@ def cards(provider, rows, limits, rules):
             "failed": bool(row.get("readError")),
             "read": read,
         }
+        if "remark" in meta:
+            item["remark"] = meta["remark"]
         if provider == "codex":
             item.update(parse_wallet(row))
         if uid not in unique or (item["read"] or 0) > (unique[uid]["read"] or 0):

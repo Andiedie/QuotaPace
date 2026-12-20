@@ -104,7 +104,10 @@ struct QuotaReport {
   }
   private func identity(_ row: Row) -> JSON {
     if query.hidden { return ["alias": row.name] }
-    return ["accountKey": row.account.id, "code": row.code, "email": value(row.account.email)]
+    return [
+      "accountKey": row.account.id, "code": row.code, "email": value(row.account.email),
+      "remark": value(row.account.remark),
+    ]
   }
   func accountStatus(_ a: Account) -> String {
     if a.failed { return "failed" }

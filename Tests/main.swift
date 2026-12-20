@@ -549,6 +549,46 @@ func checkProviderHit(_ row: RowButton, _ field: String, _ key: String) {
 checkProviderHit(firstArea, "8.32 积分", shown.id)
 checkProviderHit(firstArea, "2 张重置卡", shown.id)
 check(sample.alias == "A@example.org", "email in live account label")
+var namedSample = Account.parse(
+  example, source: "local", meta: ["enabled": true, "remark": "Aster"], rules: [:])!
+check(
+  namedSample.remark == "Aster" && namedSample.alias == "Aster  A@example.org",
+  "remark precedes mailbox in the plain account identity")
+namedSample.remark = "  Aster\n  Team "
+let remarkGroup = Group(id: "local|codex", accounts: [namedSample])
+check(
+  remarkGroup.accountName(at: 0, emailsHidden: false) == "Aster Team  A@example.org"
+    && remarkGroup.accountName(at: 0, emailsHidden: true) == "账号 1",
+  "hidden mode removes both remark and mailbox")
+let remarkEncoded = String(data: try JSONEncoder().encode(namedSample), encoding: .utf8)!
+check(
+  remarkEncoded.contains("\"remark\":\"Aster Team\"") && !remarkEncoded.contains("@"),
+  "remark persists in the local snapshot without the mailbox")
+var uiNamed = uiSnap
+uiNamed.groups[shown.id]?.accounts[0].remark = "Aster"
+let namedAlias = uiNamed.groups[shown.id]!.accounts[0].alias
+check(namedAlias == "Aster  A@example.org", "fixture alias includes both parts")
+panel.display(prefs, uiNamed, expanded: [.provider(shown.id)], working: nil, message: nil, now: now)
+check(labelText().contains(namedAlias), "visible account row keeps remark and mailbox")
+let namedField = views(panel.view).compactMap { $0 as? NSTextField }.first {
+  $0.stringValue == namedAlias
+}!
+let namedAttr = namedField.attributedStringValue
+let remarkFont = namedAttr.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+let mailFont = namedAttr.attribute(.font, at: namedAttr.length - 1, effectiveRange: nil) as? NSFont
+let remarkColor = namedAttr.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+let mailColor = namedAttr.attribute(.foregroundColor, at: namedAttr.length - 1, effectiveRange: nil) as? NSColor
+check(
+  remarkFont != nil && mailFont != nil && remarkColor != nil && mailColor != nil
+    && NSFontManager.shared.weight(of: remarkFont!) > NSFontManager.shared.weight(of: mailFont!)
+    && remarkColor != mailColor,
+  "remark is emphasized and the mailbox is muted")
+panel.display(
+  prefs, uiNamed, expanded: [.provider(shown.id)], working: nil, message: nil,
+  emailsHidden: true, now: now)
+check(
+  !labelText().joined().contains("Aster") && !labelText().joined().contains("A@example.org")
+    && labelText().contains("账号 1"), "hidden account row removes remark and mailbox")
 var suffixCard = example
 suffixCard["user"] = "qa+test@example.org #company"
 let organization = Account.parse(suffixCard, source: "local", meta: [:], rules: [:])!

@@ -18,7 +18,7 @@
 
 <p align="center">
   <img width="398" src="docs/images/overview.png" alt="Codex、Claude、Fable 和 Gemini 的剩余额度、配速和下次重置时间">
-  <img width="330" src="docs/images/windows.png" alt="深色模式下两个 Claude 账号的 5 小时、7 天和 Fable 额度及重置预测">
+  <img width="330" src="docs/images/windows.png" alt="深色模式下两个 Claude 账号的备注名加粗显示在浅色邮箱前，并列出 5 小时、7 天和 Fable 额度及重置预测">
 </p>
 
 <p align="center"><em>macOS 截图使用示例账号和额度。</em></p>
@@ -137,7 +137,7 @@ open build/QuotaPace.app
 
 ## 隐私与反馈
 
-账号明细直接显示邮箱。分享屏幕前，点工具栏的眼睛可以把邮箱地址和账号标签临时换成编号；同一个账号在完整列表和 Fable 中使用同一个编号。点带斜线的眼睛可以恢复。选择只在当前浏览器标签或应用会话内生效，额度、套餐和余额仍会显示。服务器私有快照包含邮箱、用量、余额和到期时间。Mac 本地快照不保存邮箱和卡片 ID。网关密钥保存在服务器或 Mac 本地模式的钥匙串里。
+Mac 和 Web 版本中，账号明细默认按 Magpie 备注显示身份：备注名加粗在前，邮箱以较浅的常规字重跟在后面；没有备注时只显示邮箱。分享屏幕前，点工具栏的眼睛会把备注名、邮箱地址和账号标签一起换成编号；同一个账号在完整列表和 Fable 中使用同一个编号。点带斜线的眼睛可以恢复显示。选择只在当前浏览器标签或应用会话内生效，额度、套餐和余额仍会显示。服务器私有快照包含备注、邮箱、用量、余额和到期时间。Mac 本地快照不保存邮箱和卡片 ID，但会保留备注名用于本机显示。网关密钥保存在服务器或 Mac 本地模式的钥匙串里。
 
 欢迎用中文或英文[反馈问题](https://github.com/Andiedie/QuotaPace/issues/new?template=bug_report.md)或[提出建议](https://github.com/Andiedie/QuotaPace/issues/new)。请写明平台、设备和应用版本、操作步骤及预期结果。举例时请用虚构数据，别上传密钥、网关地址、配置文件或快照。
 

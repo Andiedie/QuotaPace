@@ -21,7 +21,7 @@ quotapace --all --json
 上限来自各来源自己的设置：Claude 和 Codex 读 Magpie 的账号上限；服务器上的 Gemini CLI 在 QuotaPace 的「设置 → 来源 → Gemini CLI」按账号分别设置 5 小时和每周百分比，两项互相独立，留空按 100% 计算。在 Magpie 手动停用的账号不会出现在查询结果、汇总或预测中；系统自动临时停用仍照常显示。
 
 - `--used` 或 `--remaining` 只改变这次的文字输出。剩余视角下，重置恢复 10 个百分点显示 `+10%`，已用视角下显示 `-10%`。
-- `--hide-email` 将邮箱、代号和账号标识替换成供应商内的编号，也适用于 JSON、重置卡和日历。编号可能随账号排序变化。向别人分享前建议打开此选项。
+- `--hide-email` 将备注名、邮箱、代号和账号标识一起替换成供应商内的编号，也适用于 JSON、重置卡和日历。编号可能随账号排序变化。向别人分享前建议打开此选项。
 - `--no-color` 关闭颜色。重定向、管道和设置了 `NO_COLOR` 的终端默认关闭颜色。
 - `--help`、`--version` 不需要联网或读取钥匙串。
 
@@ -39,7 +39,7 @@ quotapace calendar --json --hide-email | jq '.events[] | {at, provider, recovery
 | --- | --- |
 | 默认 | `providers[]` 下的 `provider`、`status`、`weekly`、`fable`、`wallet` |
 | 供应商 | 上述字段以及 `accounts[]`、`weekly.events[]` 和适用的 `fable.events[]` |
-| 单账号 | `accountKey`、`code`、`email`、`plan`、`windows`、`status`、`providerStatus` 和适用的 `wallet` |
+| 单账号 | `accountKey`、`code`、`email`、`remark`、`plan`、`windows`、`status`、`providerStatus` 和适用的 `wallet` |
 | 日历 | `events[]` 按时间排序，`owners` 列出对应账号 |
 | 全部 | `providers[]` 包含全部账号和独立预测，`events[]` 是通用日历 |
 

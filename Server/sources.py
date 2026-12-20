@@ -13,7 +13,16 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from quota import GEMINI_ACCOUNT, account_id, agy_windows, cards, display_email, gemini_cap, weight
+from quota import (
+    GEMINI_ACCOUNT,
+    account_id,
+    agy_windows,
+    cards,
+    display_email,
+    display_remark,
+    gemini_cap,
+    weight,
+)
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
@@ -115,6 +124,8 @@ def account_list(source):
         uid = account_id(provider, user)
         state = states.setdefault(uid, {"enabled": False, "user": user})
         state["enabled"] = state["enabled"] or a.get("on") is True
+        if "label" in a:
+            state["remark"] = display_remark(a.get("label"), user)
     return states
 
 
@@ -279,6 +290,8 @@ def forwarded_cards(source):
         if state.get("enabled") is not True:
             continue
         limits[uid] = {"enabled": True, "user": row["user"]}
+        if "remark" in state:
+            limits[uid]["remark"] = state["remark"]
         rows.append(dict(row, provider=p))
     groups = provider_cards(rows, limits, {})
     return groups, limits

@@ -155,11 +155,32 @@ struct Account: Codable {
   var expiries: [Date?]
   // Never encode the email, raw user value or reset-card identifiers in a snapshot.
   private enum CodingKeys: String, CodingKey {
-    case id, plan, read, cached, failed, windows, excluded, credits, balance, quantity, expiries
+    case id, plan, read, cached, failed, windows, excluded, credits, balance, quantity, expiries, remark
   }
   var email: String? = nil
+  var remark: String? = nil {
+    didSet {
+      let clean = Account.cleanRemark(remark)
+      if remark != clean { remark = clean }
+    }
+  }
   var shortName: String { "账号 " + id.suffix(4).uppercased() }
-  var alias: String { email ?? shortName }
+  var alias: String {
+    let mail = email?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if let remark, !remark.isEmpty {
+      return mail.isEmpty ? remark : remark + "  " + mail
+    }
+    return mail.isEmpty ? shortName : mail
+  }
+  static func cleanRemark(_ raw: String?) -> String? {
+    guard let raw else { return nil }
+    let printable = raw.unicodeScalars.prefix(4096).map { scalar in
+      CharacterSet.controlCharacters.contains(scalar) ? " " : String(scalar)
+    }.joined()
+    let text = printable.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    guard !text.isEmpty else { return nil }
+    return String(text.prefix(120)).trimmingCharacters(in: .whitespaces)
+  }
 
   func planTitle(_ provider: String) -> String {
     // Keep the label independent of the user's email and opaque workspace identifiers.
@@ -258,7 +279,8 @@ struct Account: Codable {
       failed: item["readError"] != nil, windows: windows, excluded: excluded,
       credits: balance.flatMap(creditValue),
       balance: balance.flatMap { $0.count <= 80 && !$0.contains("@") ? $0 : nil }, quantity: count,
-      expiries: exp, email: displayEmail(user))
+      expiries: exp, email: displayEmail(user),
+      remark: Self.cleanRemark(meta?["remark"] as? String))
   }
 }
 // The API includes an optional live address. Keep it out of the synthesized snapshot encoder.
@@ -280,7 +302,8 @@ extension Account {
       balance: try box.decodeIfPresent(String.self, forKey: .balance),
       quantity: try box.decodeIfPresent(Int.self, forKey: .quantity),
       expiries: try box.decodeIfPresent([Date?].self, forKey: .expiries) ?? [],
-      email: (try? live.decode(String.self, forKey: .email)).flatMap(Self.displayEmail))
+      email: (try? live.decode(String.self, forKey: .email)).flatMap(Self.displayEmail),
+      remark: Self.cleanRemark(try box.decodeIfPresent(String.self, forKey: .remark)))
   }
 }
 struct Wallet {
@@ -306,8 +329,18 @@ struct Group: Codable {
   }
   var hasFable: Bool { provider == "claude" && accounts.contains { $0.windows["fable/7d"] != nil } }
   // Use the full provider order, even for a subset of resets or tickets sorted by expiry.
+  func accountIdentity(at index: Int, emailsHidden: Bool) -> (name: String, detail: String?) {
+    if emailsHidden { return ("账号 \(index + 1)", nil) }
+    let account = accounts[index]
+    if let remark = account.remark {
+      let mail = account.email?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      return (remark, mail.isEmpty ? nil : mail)
+    }
+    return (account.alias, nil)
+  }
   func accountName(at index: Int, emailsHidden: Bool) -> String {
-    emailsHidden ? "账号 \(index + 1)" : accounts[index].alias
+    let identity = accountIdentity(at: index, emailsHidden: emailsHidden)
+    return [identity.name, identity.detail].compactMap { $0 }.joined(separator: "  ")
   }
   func pool(_ now: Date, _ key: String = "7d") -> Pool {
     Pool(

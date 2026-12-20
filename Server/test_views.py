@@ -142,6 +142,23 @@ class TestViews(unittest.TestCase):
         self.assertEqual([e["at"] for e in events], [iso(self.now + 600)])
         self.assertNotIn("events", summary(data, self.now)["pools"][0])
 
+    def test_remarks_only_appear_in_authorized_account_details(self):
+        self.acc["remark"] = "gigi"
+        d = detail("codex", self.data, self.now, ["detail"])["accounts"][0]
+        self.assertEqual(d["remark"], "gigi")
+        m = mac_snapshot(self.data, self.now, ["detail"])["groups"]["local|codex"]["accounts"][0]
+        self.assertEqual(m["remark"], "gigi")
+        self.assertNotIn("remark", json.dumps(summary(self.data, self.now)))
+        from views import forecast
+
+        self.assertNotIn("remark", json.dumps(forecast(self.data, self.now)))
+        self.acc["remark"] = None
+        self.assertNotIn("remark", detail("codex", self.data, self.now, ["detail"])["accounts"][0])
+        self.assertNotIn(
+            "remark",
+            mac_snapshot(self.data, self.now, ["detail"])["groups"]["local|codex"]["accounts"][0],
+        )
+
     def test_mac_schema_and_wallet(self):
         out = mac_snapshot(self.data, self.now, ["detail"])
         a = out["groups"]["local|codex"]["accounts"][0]

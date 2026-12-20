@@ -39,6 +39,7 @@ import AppKit
                     card["resets"] = ["count": tickets.count, "each": tickets.map { ["until": date($0)] }] as JSON
                 }
                 var meta: JSON = ["enabled": true]
+                if i == 1 { meta["remark"] = j == 0 ? "Aster" : "Beryl" }
                 if i == 1 && j == 0 { meta["windows"] = ["5 hours": 80, "7 days · fable": 90] }
                 g.accounts.append(Account.parse(card, source: source.id, meta: meta, rules: [:])!)
             }

@@ -2,7 +2,7 @@ import json
 import math
 import unittest
 
-from quota import account_id, agy_windows, cards, iso, pool, timepoint, window
+from quota import account_id, agy_windows, cards, display_remark, iso, pool, timepoint, window
 
 N = 1800000000
 
@@ -83,6 +83,35 @@ class TestSources(unittest.TestCase):
         self.assertIsNone(a["5h"]["used"])
         limits[uid]["enabled"] = False
         self.assertEqual(cards("claude", [r], limits, rules), [])
+
+    def test_remarks_reject_derived_labels_and_keep_clean_user_names(self):
+        user = "A+test@Example.org · Work"
+        for derived in (
+            "A+test@Example.org",
+            "a+test@example.org",
+            "a+test",
+            "A+test@Example.org · Work",
+            "   ",
+            None,
+            7,
+        ):
+            self.assertIsNone(display_remark(derived, user), derived)
+        self.assertEqual(display_remark("  gigi   jiejie\n", user), "gigi jiejie")
+        self.assertEqual(display_remark("w" * 150, user), "w" * 120)
+        self.assertEqual(display_remark("备注名", user), "备注名")
+
+    def test_cards_preserve_remark_absence_explicit_clear_and_value(self):
+        who = "owner@example.org"
+        uid = account_id("claude", who)
+        row = {"provider": "claude", "user": who, "plan": "pro", "windows": []}
+        base = {uid: {"enabled": True}}
+        without = cards("claude", [row], base, {})[0]
+        self.assertNotIn("remark", without)
+        explicit = cards("claude", [row], {uid: {"enabled": True, "remark": None}}, {})[0]
+        self.assertIn("remark", explicit)
+        self.assertIsNone(explicit["remark"])
+        named = cards("claude", [row], {uid: {"enabled": True, "remark": "gigi"}}, {})[0]
+        self.assertEqual(named["remark"], "gigi")
 
     def test_only_mailbox_is_kept_from_a_decorated_identity(self):
         for value, expected in [

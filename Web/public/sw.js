@@ -1,5 +1,5 @@
 // Keep only public UI files. All API traffic always goes directly to the network.
-const version = 'quotapace-ui-18';
+const version = 'quotapace-ui-19';
 const files = ['/', '/app.js', '/dashboard.js', '/style.css', '/dashboard.css',
   '/settings.js', '/settings.css', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest',
   '/claude.png', '/codex.png', '/gemini.png'];

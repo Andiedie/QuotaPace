@@ -279,6 +279,7 @@ def detail(p, data, now, scopes):
                 "failed": bool(a.get("failed")),
                 "cached": bool(a.get("cached")),
                 "issues": account_issues(a),
+                **({"remark": a["remark"]} if a.get("remark") else {}),
             }
         )
         if wallets is not None:
@@ -346,6 +347,8 @@ def mac_snapshot(data, now, scopes):
                 "excluded": a.get("excluded", []),
                 "expiries": [],
             }
+            if a.get("remark"):
+                acc["remark"] = a["remark"]
             for k, w in a["windows"].items():
                 acc["windows"][k] = {
                     "id": uid,

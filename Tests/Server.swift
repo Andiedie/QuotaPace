@@ -507,7 +507,7 @@ import Foundation
         let email = String(repeating: "w", count: 54) + "+qa@example.org"
         let member: JSON = ["id": "claude-abcd", "plan": "max", "cached": false, "failed": false,
                             "windows": JSON(), "excluded": [String](), "expiries": [Double](), "email": email]
-        let wire: JSON = ["groups": ["local|claude": ["id": "local|claude", "accounts": [member]] as JSON],
+        var wire: JSON = ["groups": ["local|claude": ["id": "local|claude", "accounts": [member]] as JSON],
                           "checked": JSON(), "errors": JSON(), "catalog": JSON()]
         payload = String(decoding: try JSONSerialization.data(withJSONObject: wire), as: UTF8.self)
         let identified = try await client.read(link, token: secret)
@@ -516,6 +516,19 @@ import Foundation
         expect(!String(decoding: cache, as: UTF8.self).contains("@"), "omit server email from encoded snapshot")
         let restoredSnapshot = try JSONDecoder().decode(Snapshot.self, from: cache)
         expect(restoredSnapshot.group("local|claude").accounts.first?.alias == "账号 ABCD", "fallback without email")
+        var namedMember = member
+        namedMember["remark"] = "Aster"
+        wire["groups"] = ["local|claude": ["id": "local|claude", "accounts": [namedMember]] as JSON]
+        payload = String(decoding: try JSONSerialization.data(withJSONObject: wire), as: UTF8.self)
+        let named = try await client.read(link, token: secret)
+        expect(named.group("local|claude").accounts.first?.alias == "Aster  " + email,
+               "decode live remark before the mailbox")
+        let namedCache = String(decoding: try JSONEncoder().encode(named), as: UTF8.self)
+        expect(namedCache.contains("\"remark\":\"Aster\"") && !namedCache.contains("@"),
+               "persist remark locally without the mailbox")
+        let namedRestored = try JSONDecoder().decode(Snapshot.self, from: Data(namedCache.utf8))
+        expect(namedRestored.group("local|claude").accounts.first?.alias == "Aster",
+               "restore remark after email is dropped")
         payload = pairReply
         for value in ["!", String(repeating: "~", count: 256)] {
             _ = try await client.pair(address: address, token: " " + value + "\n")
@@ -561,6 +574,17 @@ import Foundation
         let panel = QuotaPanel { _ in }
         panel.display(current, remote, expanded: [.provider(claude.id)], working: nil, message: nil, now: ref)
         func views(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(views) }
+        let namedPanel = QuotaPanel { _ in }
+        namedPanel.display(
+            current, named, expanded: [.provider("local|claude")], working: nil, message: nil, now: ref)
+        let namedLabels = views(namedPanel.view).compactMap { ($0 as? NSTextField)?.stringValue }
+        expect(namedLabels.contains("Aster  " + email), "panel shows remark and email together")
+        namedPanel.display(
+            current, named, expanded: [.provider("local|claude")], working: nil, message: nil,
+            emailsHidden: true, now: ref)
+        let hiddenLabels = views(namedPanel.view).compactMap { ($0 as? NSTextField)?.stringValue }
+        expect(hiddenLabels.contains("账号 1") && hiddenLabels.allSatisfy { !$0.contains("Aster") && !$0.contains("@") },
+               "hidden panel removes remark and email")
         @MainActor func branded(_ root: NSView) -> Bool {
             guard let title = root.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.stringValue == "QuotaPace" }),
                 let logo = root.subviews.compactMap({ $0 as? NSImageView }).first(where: {

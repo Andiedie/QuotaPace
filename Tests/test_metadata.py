@@ -45,5 +45,34 @@ class MetadataTest(unittest.TestCase):
         self.assertNotIn('omit-me', json.dumps(result))
 
 
+    def test_remark_alias_is_kept_without_identity_or_control_text(self):
+        account = 'test@example.org'
+        providers = [{'id': 'claude', 'accountWindowCaps': {account: {'7 days': 80}}}]
+        accounts = [{'agent': 'claude', 'user': account, 'on': True, 'alias': '  Aster   Team\n'}]
+        with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {'XDG_CONFIG_HOME': config}):
+            folder = Path(config) / 'magpie'
+            folder.mkdir()
+            (folder / 'providers.json').write_text(json.dumps({'providers': providers}))
+            with patch.object(owner.shutil, 'which', return_value='fixture-cli'), \
+                    patch.object(subprocess, 'check_output', return_value=json.dumps(accounts)):
+                result = owner.snapshot(['claude'])
+        self.assertEqual(result, {'claude': {owner.account_key('claude', account): {
+            'enabled': True, 'windows': {'7 days': 80}, 'remark': 'Aster Team'}}})
+        self.assertNotIn(account, json.dumps(result))
+
+    def test_remark_falls_back_to_providers_account_names(self):
+        account = 'test@example.org'
+        providers = [{'id': 'claude', 'accountNames': {account: 'Aster'}}]
+        accounts = [{'agent': 'claude', 'user': account, 'on': True}]
+        with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, {'XDG_CONFIG_HOME': config}):
+            folder = Path(config) / 'magpie'
+            folder.mkdir()
+            (folder / 'providers.json').write_text(json.dumps({'providers': providers}))
+            with patch.object(owner.shutil, 'which', return_value='fixture-cli'), \
+                    patch.object(subprocess, 'check_output', return_value=json.dumps(accounts)):
+                result = owner.snapshot(['claude'])
+        self.assertEqual(result['claude'][owner.account_key('claude', account)]['remark'], 'Aster')
+
+
 if __name__ == '__main__':
     unittest.main()

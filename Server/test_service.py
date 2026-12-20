@@ -752,6 +752,21 @@ class ServiceTest(unittest.TestCase):
         self.store.revoke(self.store.devices()[0]["id"])
         self.req(token=token, status=401)
 
+    def test_merge_preserves_known_remark_until_explicitly_cleared(self):
+        base = {
+            "id": "a",
+            "read": 180,
+            "windows": {"7d": {"used": 10, "reset": 7200}},
+            "remark": "gigi",
+        }
+        fresh = dict(base, read=181, remark=None)
+        self.assertIsNone(merge([base], [fresh])[0]["remark"])
+        unknown = {k: v for k, v in base.items() if k != "remark"}
+        unknown["read"] = 181
+        self.assertEqual(merge([base], [unknown])[0]["remark"], "gigi")
+        failed = dict(unknown, read=182, failed=True)
+        self.assertEqual(merge([base], [failed])[0]["remark"], "gigi")
+
     def test_new_card_with_no_weekly_sample_preserves_the_last_measured_value(self):
         earlier = {"id": "sample", "read": 120, "windows": {"7d": {"used": 26, "reset": 7200}}}
         empty = dict(earlier, read=180, windows={"7d": {"used": None, "reset": 7200}})

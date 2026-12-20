@@ -9,5 +9,5 @@ class OwnerSummary(unittest.TestCase):
         self.assertEqual(list(data), ['agy-cli'])
         for key, fields in data['agy-cli'].items():
             self.assertRegex(key,r'^[a-f0-9]{64}$')
-            self.assertFalse(set(fields)-{'enabled','all','windows','amounts','rate_limit_tier'})
+            self.assertFalse(set(fields)-{'enabled','all','windows','amounts','rate_limit_tier','remark'})
 if __name__=='__main__':unittest.main()

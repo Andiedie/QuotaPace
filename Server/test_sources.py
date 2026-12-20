@@ -119,7 +119,11 @@ class SourcesTest(unittest.TestCase):
             dict(base, user="paused@example.org"),
         ]
         states = {
-            account_id("claude", "on@example.org"): {"enabled": True, "user": "on@example.org"},
+            account_id("claude", "on@example.org"): {
+                "enabled": True,
+                "user": "on@example.org",
+                "remark": "gigi",
+            },
             account_id("claude", "off@example.org"): {"enabled": False, "user": "off@example.org"},
             account_id("claude", "paused@example.org"): {
                 "enabled": False,
@@ -133,6 +137,7 @@ class SourcesTest(unittest.TestCase):
         ):
             result = forwarded(src, "gateway", {"staleMinutes": 5})
         self.assertEqual([a["email"] for a in result["claude"]], ["on@example.org"])
+        self.assertEqual(result["claude"][0]["remark"], "gigi")
         self.assertEqual(http.call_count, 1)
 
     def test_gemini_mail_from_existing_login_status(self):
@@ -204,9 +209,33 @@ class SourcesTest(unittest.TestCase):
 
     def test_account_list_reads_magpie_accounts_route(self):
         rows = [
-            {"provider": "claude", "kind": "account", "user": "on@example.org", "on": True},
-            {"provider": "claude", "kind": "account", "user": "off@example.org", "on": False},
-            {"provider": "codex", "kind": "account", "user": "paused@example.org", "on": False},
+            {
+                "provider": "claude",
+                "kind": "account",
+                "user": "on@example.org",
+                "on": True,
+                "label": "gigi",
+            },
+            {
+                "provider": "claude",
+                "kind": "account",
+                "user": "off@example.org",
+                "on": False,
+                "label": "off@example.org",
+            },
+            {
+                "provider": "codex",
+                "kind": "account",
+                "user": "paused@example.org",
+                "on": False,
+                "label": "paused nick",
+            },
+            {
+                "provider": "claude",
+                "kind": "account",
+                "user": "legacy@example.org",
+                "on": True,
+            },
             {"provider": "claude", "kind": "key", "user": "", "on": True, "id": "key-1"},
             {"provider": "commandcode-plan", "kind": "account", "user": "x", "on": True},
         ]
@@ -221,11 +250,24 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(
             states,
             {
-                account_id("claude", "on@example.org"): {"enabled": True, "user": "on@example.org"},
-                account_id("claude", "off@example.org"): {"enabled": False, "user": "off@example.org"},
+                account_id("claude", "on@example.org"): {
+                    "enabled": True,
+                    "user": "on@example.org",
+                    "remark": "gigi",
+                },
+                account_id("claude", "off@example.org"): {
+                    "enabled": False,
+                    "user": "off@example.org",
+                    "remark": None,
+                },
                 account_id("codex", "paused@example.org"): {
                     "enabled": False,
                     "user": "paused@example.org",
+                    "remark": "paused nick",
+                },
+                account_id("claude", "legacy@example.org"): {
+                    "enabled": True,
+                    "user": "legacy@example.org",
                 },
             },
         )

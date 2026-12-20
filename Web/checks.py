@@ -423,7 +423,7 @@ def check_about(page, container, out=None):
     button.click()
     dialog = page.get_by_role("dialog", name="关于 QuotaPace")
     expect(dialog).to_be_visible()
-    expect(dialog).to_contain_text("Web 版 1.7.0")
+    expect(dialog).to_contain_text("Web 版 1.7.1")
     assert dialog.evaluate("e => e.scrollWidth <= e.clientWidth")
     if out:
         capture(page, out / f"{page.context.browser.browser_type.name}-about.png")
@@ -730,6 +730,37 @@ def check_email_privacy(page, store, out):
     expect(owners.nth(2)).to_have_text("账号 0003")
     rows.first.locator("summary").click()
     assert page.evaluate("JSON.stringify(localStorage)") == storage
+
+
+def check_remarks(page, store, out):
+    data = refresh(page)
+    accounts = data["details"]["claude"]["accounts"]
+    account = accounts[0]
+    email = account["email"]
+    account["remark"] = "Aster"
+    replay(page, store, data)
+    owner = page.locator(".entry .owner").first
+    expect(owner).to_have_text(f"Aster {email}")
+    styles = owner.evaluate("""node => {
+        const remark = node.querySelector('.remark'), mail = node.querySelector('.email');
+        if (!remark || !mail) return null;
+        const r = getComputedStyle(remark), m = getComputedStyle(mail), o = getComputedStyle(node);
+        return {remark: remark.textContent, email: mail.textContent,
+                rw: parseInt(r.fontWeight), mw: parseInt(m.fontWeight),
+                rc: r.color, mc: m.color, display: o.display};
+    }""")
+    assert styles and styles["remark"] == "Aster" and styles["email"] == email, styles
+    assert styles["rw"] >= 600 and styles["mw"] == 400 and styles["rc"] != styles["mc"], styles
+    page.locator("#privacy").click()
+    expect(page.locator(".entry .owner").first).to_have_text("账号 1")
+    assert page.locator(".owner .remark, .owner .email").count() == 0
+    assert (
+        "Aster" not in page.locator("body").inner_text()
+        and email not in page.locator("body").inner_text()
+    )
+    page.locator("#privacy").click()
+    expect(owner).to_have_text(f"Aster {email}")
+    refresh(page)
 
 
 def check_pinned(page, source, phone, out):
@@ -1235,6 +1266,7 @@ def check(engine, url, store, out, cert, secret):
         # Privacy checks trigger new snapshots. First compare pace with its original response.
         page.locator(".entry summary").first.click()
         check_email_privacy(page, store, out)
+        check_remarks(page, store, out)
         page.locator("#calendar" if phone else "#more").click()
         check_brand(page)
         check_forecast(page, source, "已用")
@@ -1427,7 +1459,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-18"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-19"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

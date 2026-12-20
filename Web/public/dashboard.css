@@ -67,6 +67,8 @@ details[open]>summary .chev {transform:rotate(135deg)}
 summary::-webkit-details-marker {display:none}
 .identity-line {display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .owner {min-width:0;font-weight:600;overflow-wrap:anywhere}
+.owner .remark {font-weight:600}
+.owner .email {font-weight:400;color:var(--sub);margin-left:4px}
 .row-end {display:inline-flex;gap:10px;align-items:center;margin-left:auto;white-space:nowrap}
 .tier {min-width:0;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
 .measurement {display:grid;align-items:start;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:24px;margin-top:10px}

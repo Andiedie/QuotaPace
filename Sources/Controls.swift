@@ -289,6 +289,33 @@ extension NSView {
         addSubview(label)
         return label
     }
+    @discardableResult func identity(
+        _ name: String, _ detail: String?, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat,
+        _ size: CGFloat = 13, _ muted: NSColor = .secondaryLabelColor
+    ) -> NSTextField {
+        let value = NSMutableAttributedString(
+            string: name,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: .semibold),
+                .foregroundColor: NSColor.labelColor,
+            ])
+        if let detail, !detail.isEmpty {
+            value.append(
+                NSAttributedString(
+                    string: "  " + detail,
+                    attributes: [
+                        .font: NSFont.systemFont(ofSize: size, weight: .regular),
+                        .foregroundColor: muted,
+                    ]))
+        }
+        let label = NSTextField(labelWithAttributedString: value)
+        label.lineBreakMode = .byTruncatingTail
+        label.maximumNumberOfLines = 1
+        label.frame = NSRect(x: x - 2, y: y, width: width + 4, height: ceil(size * 1.48) + 2)
+        label.toolTip = [name, detail].compactMap { $0 }.joined(separator: "  ")
+        addSubview(label)
+        return label
+    }
     @discardableResult func button(
         _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ title: String = "", _ icon: String? = nil,
         _ help: String? = nil, blue: Bool = false, h: CGFloat = 26, size: CGFloat = 13,
