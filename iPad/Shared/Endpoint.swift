@@ -79,6 +79,7 @@ struct Details: Decodable {
     struct Account: Decodable {
         let label, plan: String
         let email: String?
+        var remark: String? = nil
         let windows: [Window]
         var observedAt: Date? = nil
         var accountKey: String? = nil
@@ -105,10 +106,36 @@ struct Details: Decodable {
             return nil
         }
 
-        var displayName: String {
+        var addressText: String? {
             guard let address = email?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !address.isEmpty else { return label }
+                  !address.isEmpty else { return nil }
             return address
+        }
+
+        var remarkText: String? {
+            guard let raw = remark else { return nil }
+            let printable = raw.unicodeScalars.prefix(4096).map {
+                CharacterSet.controlCharacters.contains($0) ? " " : String($0)
+            }.joined()
+            let collapsed = printable.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            guard !collapsed.isEmpty else { return nil }
+            let text = String(collapsed.prefix(120)).trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty else { return nil }
+            let identity = addressText ?? (label.contains("@") ? label.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
+            if let identity {
+                let folded = text.lowercased()
+                let foldedIdentity = identity.lowercased()
+                let local = String(foldedIdentity.split(separator: "@", maxSplits: 1).first ?? "")
+                if folded == foldedIdentity || (!local.isEmpty && folded == local) { return nil }
+            }
+            return text
+        }
+
+        var displayName: String {
+            if let remark = remarkText {
+                return addressText.map { remark + "  " + $0 } ?? remark
+            }
+            return addressText ?? label
         }
     }
     struct Window: Decodable {

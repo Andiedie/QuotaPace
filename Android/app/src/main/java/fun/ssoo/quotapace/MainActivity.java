@@ -3,7 +3,12 @@ package fun.ssoo.quotapace;
 import android.appwidget.AppWidgetManager;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -795,7 +800,24 @@ public final class MainActivity extends Screen {
     }
     private TextView accountName(LinearLayout parent, Store.Account a, boolean title) {
         String label = accountDisplay.name(a);
-        TextView name = title ? strong(parent, label, 15, TEXT) : text(parent, label, 14, TEXT);
+        String remark = accountDisplay.remark(a);
+        String address = accountDisplay.address(a);
+        int size = title ? 15 : 14;
+        TextView name;
+        if (remark == null) {
+            name = title ? strong(parent, label, size, TEXT) : text(parent, label, size, TEXT);
+        } else {
+            name = text(parent, label, size, TEXT);
+            SpannableString styled = new SpannableString(label);
+            styled.setSpan(new StyleSpan(Typeface.BOLD), 0, remark.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (address != null) {
+                int start = remark.length() + 2;
+                styled.setSpan(new StyleSpan(Typeface.NORMAL), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new ForegroundColorSpan(MUTED), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            name.setText(styled);
+            name.setTypeface(Typeface.DEFAULT);
+        }
         name.setSaveEnabled(false);
         name.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         if (android.os.Build.VERSION.SDK_INT >= 30) name.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);

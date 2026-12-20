@@ -629,10 +629,12 @@ private actor TestService {
                     let first = numbered ? "账号 1" : "private.first@example.org"
                     let second = numbered ? "账号 2" : "private.second+test@example.org"
                     let fallback = numbered ? "账号 3" : "账号 9876"
+                    let remarkA = numbered ? "" : #","remark":"Aster""#
+                    let remarkB = numbered ? "" : #","remark":"Beryl""#
                     body = #"""
                     {"id":"claude","label":"Claude","usableFablePct":40,"accounts":[
-                      {"label":"id-777","email":"\#(first)","plan":"Pro","windows":[]},
-                      {"label":"id-888","email":"\#(second)","plan":"Max","windows":[{"period":"fable/7d","estimated":false,"usedPct":25}]},
+                      {"label":"id-777","email":"\#(first)"\#(remarkA),"plan":"Pro","windows":[]},
+                      {"label":"id-888","email":"\#(second)"\#(remarkB),"plan":"Max","windows":[{"period":"fable/7d","estimated":false,"usedPct":25}]},
                       {"label":"\#(fallback)","plan":"Max","windows":[{"period":"fable/7d","estimated":false,"usedPct":60}]}]}
                     """#
                 case "/v1/pools/codex":

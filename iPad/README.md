@@ -1,10 +1,10 @@
 # QuotaPace · iPadOS
 
-1.1.0（构建 8）使用 SwiftUI、WidgetKit 和 App Intents，最低支持 iPadOS 17。打开 `QuotaPace.xcodeproj`，选择共享方案 `QuotaPace`。工程不依赖第三方包。
+1.1.1（构建 9）使用 SwiftUI、WidgetKit 和 App Intents，最低支持 iPadOS 17。打开 `QuotaPace.xcodeproj`，选择共享方案 `QuotaPace`。工程不依赖第三方包。
 
 ## 安装与签名
 
-也可以在 [发布页](https://github.com/Andiedie/QuotaPace/releases) 查找对应版本的 `QuotaPace-iPad-SideStore-1.1.0.ipa`（SideStore 导入包，临时签名），由 SideStore 使用个人团队重新签名。下面的步骤说明从源码在 Xcode 中构建和签名。
+也可以在 [发布页](https://github.com/Andiedie/QuotaPace/releases) 查找对应版本的 `QuotaPace-iPad-SideStore-1.1.1.ipa`（SideStore 导入包，临时签名），由 SideStore 使用个人团队重新签名。下面的步骤说明从源码在 Xcode 中构建和签名。
 
 1. 在 Xcode 中为 `QuotaPace` 和 `QuotaPaceWidget` 选择同一开发团队。工程没有写入团队标识。应用标识为 `fun.ssoo.quotapace`，扩展标识为 `fun.ssoo.quotapace.widget`。
 2. 在两个目标的 Signing & Capabilities 中核对 App Groups 和 Keychain Sharing。两者使用相同的 `Shared/QuotaPace.entitlements`，共享容器为 `group.fun.ssoo.quotapace`，钥匙串访问组为 `$(AppIdentifierPrefix)fun.ssoo.quotapace.shared`。描述文件需要覆盖对应权限。如自行更换标识，请同时修改两个 Info.plist 的 `SharedKeychainGroup`、共享权限文件和 `Shared/Storage.swift` 的容器标识。
@@ -38,7 +38,7 @@
 - 打开「设置」默认进入「本机显示」，窄屏可用顶部分段栏切换设置页。下滑弹窗或轻点关闭图标即可返回原页面。编辑来源、Gemini 账号和刷新阈值时，使用「保存」或「取消」。进入「来源」或「自动刷新」时才读取共享设置。
 - 在「本机显示」→「额度视角」切换「已用」或「剩余」。概览、侧栏和明细在百分比前标明当前视角。视角、账号数和外观只保存在此设备。桌面小组件保留各自的供应商和视角选择。
 - 在「设置」→「本机显示」中轻点「删除服务器」并确认，可清除这台 iPad 的连接和缓存，返回连接页。取消会保留原连接和数据。删除不影响服务器和其他设备，也会保留本机显示偏好。
-- 获得明细权限后，账号行默认显示邮箱，缺少邮箱时显示服务器提供的账号标签。在概览或明细顶部轻点眼睛即可隐藏邮箱，再点带斜杠的眼睛即可恢复。隐藏时按各供应商的原始顺序显示「账号 1」「账号 2」等，Fable 沿用 Claude 的编号。切换页面、分屏或同步时保留当前选择，退出应用后重新启动会恢复显示。
+- 获得明细权限后，账号行默认按 Magpie 备注显示身份：备注名加粗在前，邮箱以较浅的常规字重跟在后面；没有备注时显示邮箱，缺少邮箱时显示服务器提供的账号标签或备注。在概览或明细顶部轻点眼睛即可把备注名、邮箱和标签一起隐藏，再点带斜杠的眼睛即可恢复。隐藏时按各供应商的原始顺序显示「账号 1」「账号 2」等，Fable 沿用 Claude 的编号。切换页面、分屏或同步时保留当前选择，退出应用后重新启动会恢复显示。
 - Claude 和 Codex 的账号、套餐和倍率由 Magpie 管理。小组件只读取汇总，不显示邮箱和积分。
 
 ## 数据边界

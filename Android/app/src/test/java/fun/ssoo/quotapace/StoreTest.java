@@ -259,6 +259,36 @@ public class StoreTest {
         assertFalse(Quota.JSON.toJson(next).contains("private"));
     }
 
+    @Test public void remarksPrecedeMailboxAndHideTogether() throws Exception {
+        Store s = connected();
+        Api detail = new Api((url, auth, body) -> new Api.Reply(200, """
+                {"id":"claude","accounts":[
+                {"label":"fallback","email":"aster@example.org","remark":"  Aster   Team\\n","plan":"Max","windows":[]},
+                {"label":"fallback","email":"beryl@example.org","remark":"beryl","plan":"Pro","windows":[]},
+                {"label":"fallback","email":null,"remark":"  Cedar  ","plan":"Plus","windows":[]}],
+                "fable":{"usedPct":27,"expectedUsedPct":54}}
+                """));
+        s.refresh(detail, "pools/claude", 200L);
+        var accounts = s.detail("claude", 200L).accounts;
+        var display = new AccountDisplay();
+        assertEquals("aster@example.org", accounts.get(0).label);
+        assertEquals("Aster Team", accounts.get(0).remark);
+        assertEquals("Aster Team  aster@example.org", display.name(accounts.get(0)));
+        assertEquals("Aster Team", display.remark(accounts.get(0)));
+        assertEquals("aster@example.org", display.address(accounts.get(0)));
+        assertNull("derived local part is not a remark", accounts.get(1).remark);
+        assertEquals("beryl@example.org", display.name(accounts.get(1)));
+        assertEquals("Cedar", accounts.get(2).remark);
+        assertEquals("Cedar", display.name(accounts.get(2)));
+        assertNull(display.address(accounts.get(2)));
+        display.toggle();
+        assertEquals("账号 1", display.name(accounts.get(0)));
+        assertNull(display.remark(accounts.get(0)));
+        assertNull(display.address(accounts.get(0)));
+        assertEquals("账号 2", display.name(accounts.get(1)));
+        assertFalse(Quota.JSON.toJson(s.copy()).contains("Aster"));
+    }
+
     @Test public void unusedRequiresARealZeroAndNoFailureOrEstimate() {
         var a = Quota.JSON.fromJson("""
                 {"windows":[{"period":"5h","rawUsedPct":0,"usedPct":0,"resetAt":null}]}

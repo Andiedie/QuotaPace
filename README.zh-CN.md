@@ -29,10 +29,10 @@ QuotaPace 由 Web、macOS、iPad、Android 四个客户端和一个共享服务�
 
 | 客户端 | 功能 | 系统要求 | 获取方式 |
 | --- | --- | --- | --- |
-| [Web](Web/) | 可安装的 PWA，电脑、平板和手机浏览器都能用 | 现代浏览器和 HTTPS 服务端 | 自行部署 `QuotaPace-Web-1.7.0.zip` 或 [`Web/`](Web/) |
-| macOS | 菜单栏应用、完整窗口、设置和命令行 | macOS 13 及以上，Apple 芯片 | 下载 `QuotaPace-1.7.0-arm64.zip`，或从源码构建 |
-| iPad | 原生应用和桌面小组件 | iPadOS 17 及以上；SideStore 或个人签名 | 下载 `QuotaPace-iPad-SideStore-1.1.0.ipa`；见 [iPad/README.md](iPad/README.md) |
-| Android | 原生应用和桌面小组件 | Android 8.0 及以上 | 下载 `QuotaPace-Android-1.1.0-debug.apk`；见 [Android/README.md](Android/README.md) |
+| [Web](Web/) | 可安装的 PWA，电脑、平板和手机浏览器都能用 | 现代浏览器和 HTTPS 服务端 | 自行部署 `QuotaPace-Web-1.7.1.zip` 或 [`Web/`](Web/) |
+| macOS | 菜单栏应用、完整窗口、设置和命令行 | macOS 13 及以上，Apple 芯片 | 下载 `QuotaPace-1.7.1-arm64.zip`，或从源码构建 |
+| iPad | 原生应用和桌面小组件 | iPadOS 17 及以上；SideStore 或个人签名 | 下载 `QuotaPace-iPad-SideStore-1.1.1.ipa`；见 [iPad/README.md](iPad/README.md) |
+| Android | 原生应用和桌面小组件 | Android 8.0 及以上 | 下载 `QuotaPace-Android-1.1.1-debug.apk`；见 [Android/README.md](Android/README.md) |
 | [服务端](Server/README.md) | 为所有客户端和小组件提供共享快照 | 带 Python 3.9+ 和 Magpie 网关的 Linux 主机 | 按 [`Server/`](Server/README.md) 部署 |
 
 先部署一次 [QuotaPace Server](Server/README.md)，启动时配置一个共享 Token。Web、Mac、iPad 和 Android 都填同一服务器地址与 Token，四端和桌面小组件就会读取同一份快照；网页版可添加到主屏幕。Mac 原有的本机来源继续可用。服务端启用 `QUOTAPACE_MANAGE=1` 后，新的共享 Token 连接可以在四端管理来源和自动刷新时间。Claude、Codex 的账号及额度上限在 Magpie 管理；Gemini CLI 的 5 小时和每周百分比上限在 QuotaPace 的设置中调整。在 Magpie 手动停用的账号不会出现在 QuotaPace。已有只读连接保持原权限。
@@ -47,15 +47,15 @@ QuotaPace 由 Web、macOS、iPad、Android 四个客户端和一个共享服务�
 
 ## 安装
 
-各端安装包都在 [v1.7.0 发布页](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.0) 的附件里，每个包都有对应的 `.sha256` 文件。下载后在目录中运行 `shasum -a 256 -c <文件名>.sha256`，看到 `OK` 再继续。
+各端安装包都在 [v1.7.1 发布页](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.1) 的附件里，每个包都有对应的 `.sha256` 文件。下载后在目录中运行 `shasum -a 256 -c <文件名>.sha256`，看到 `OK` 再继续。
 
 ### Web
 
-自行部署网页版：下载 `QuotaPace-Web-1.7.0.zip`，把文件解压到 `/srv/quotapace/`，并按 [Web/README.md](Web/README.md) 配置服务端。部署完成后用自己的服务器地址在浏览器打开，再用服务器 Token 连接；iPad 或 Android 可在浏览器菜单里选「添加到主屏幕」安装为 PWA。
+自行部署网页版：下载 `QuotaPace-Web-1.7.1.zip`，把文件解压到 `/srv/quotapace/`，并按 [Web/README.md](Web/README.md) 配置服务端。部署完成后用自己的服务器地址在浏览器打开，再用服务器 Token 连接；iPad 或 Android 可在浏览器菜单里选「添加到主屏幕」安装为 PWA。
 
 ### macOS
 
-Apple 芯片版下载 `QuotaPace-1.7.0-arm64.zip`（macOS 13 及以上），校验后解压并移入 `~/Applications`。应用使用本地临时签名，未经 Apple 公证；如果 macOS 阻止打开，请阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
+Apple 芯片版下载 `QuotaPace-1.7.1-arm64.zip`（macOS 13 及以上），校验后解压并移入 `~/Applications`。应用使用本地临时签名，未经 Apple 公证；如果 macOS 阻止打开，请阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
 
 从源码构建时，安装 Xcode 或 Xcode 命令行工具后执行：
 
@@ -68,11 +68,11 @@ open build/QuotaPace.app
 
 ### Android
 
-下载 `QuotaPace-Android-1.1.0-debug.apk`（Android 8.0 及以上）。这是调试签名包，安装时允许浏览器或文件管理器安装应用。打开应用连接服务器后，再从系统桌面添加小组件。构建和验证步骤见 [Android/README.md](Android/README.md)。
+下载 `QuotaPace-Android-1.1.1-debug.apk`（Android 8.0 及以上）。这是调试签名包，安装时允许浏览器或文件管理器安装应用。打开应用连接服务器后，再从系统桌面添加小组件。构建和验证步骤见 [Android/README.md](Android/README.md)。
 
 ### iPad
 
-下载 `QuotaPace-iPad-SideStore-1.1.0.ipa`（iPadOS 17 及以上）。这是使用临时签名的 SideStore 导入包，不是 App Store 或 TestFlight 版本；用 SideStore 以个人团队重新签名，或按 [iPad/README.md](iPad/README.md) 在 Xcode 中构建。打开应用连接服务器后，再从系统桌面添加小组件。
+下载 `QuotaPace-iPad-SideStore-1.1.1.ipa`（iPadOS 17 及以上）。这是使用临时签名的 SideStore 导入包，不是 App Store 或 TestFlight 版本；用 SideStore 以个人团队重新签名，或按 [iPad/README.md](iPad/README.md) 在 Xcode 中构建。打开应用连接服务器后，再从系统桌面添加小组件。
 
 ### 服务端
 
@@ -137,7 +137,7 @@ open build/QuotaPace.app
 
 ## 隐私与反馈
 
-Mac 和 Web 版本中，账号明细默认按 Magpie 备注显示身份：备注名加粗在前，邮箱以较浅的常规字重跟在后面；没有备注时只显示邮箱。分享屏幕前，点工具栏的眼睛会把备注名、邮箱地址和账号标签一起换成编号；同一个账号在完整列表和 Fable 中使用同一个编号。点带斜线的眼睛可以恢复显示。选择只在当前浏览器标签或应用会话内生效，额度、套餐和余额仍会显示。服务器私有快照包含备注、邮箱、用量、余额和到期时间。Mac 本地快照不保存邮箱和卡片 ID，但会保留备注名用于本机显示。网关密钥保存在服务器或 Mac 本地模式的钥匙串里。
+四个客户端的账号明细默认按 Magpie 备注显示身份：备注名加粗在前，邮箱以较浅的常规字重跟在后面；没有备注时只显示邮箱。分享屏幕前，点工具栏的眼睛会把备注名、邮箱地址和账号标签一起换成编号；同一个账号在完整列表和 Fable 中使用同一个编号。点带斜线的眼睛可以恢复显示。选择只在当前浏览器标签或应用会话内生效，额度、套餐和余额仍会显示。服务器私有快照包含备注、邮箱、用量、余额和到期时间。Mac 本地快照不保存邮箱和卡片 ID，但会保留备注名用于本机显示。网关密钥保存在服务器或 Mac 本地模式的钥匙串里。
 
 欢迎用中文或英文[反馈问题](https://github.com/Andiedie/QuotaPace/issues/new?template=bug_report.md)或[提出建议](https://github.com/Andiedie/QuotaPace/issues/new)。请写明平台、设备和应用版本、操作步骤及预期结果。举例时请用虚构数据，别上传密钥、网关地址、配置文件或快照。
 

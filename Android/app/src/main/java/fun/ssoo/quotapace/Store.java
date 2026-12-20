@@ -62,7 +62,7 @@ final class Store {
         }
     }
     static final class Account {
-        String label, email, plan, observedAt, accountKey;
+        String label, remark, email, plan, observedAt, accountKey;
         boolean failed, cached;
         List<Quota.Issue> issues;
         Wallet wallet;
@@ -123,6 +123,21 @@ final class Store {
             return "7 天";
         }
     }
+
+    private static String cleanRemark(String value, String identity) {
+        if (value == null) return null;
+        String text = value.replaceAll("[\\p{Cntrl}]", " ").trim().replaceAll("\\s+", " ");
+        if (text.isEmpty()) return null;
+        if (text.length() > 120) text = text.substring(0, 120).trim();
+        if (identity != null && !identity.isEmpty()) {
+            String folded = text.toLowerCase(java.util.Locale.ROOT);
+            String label = identity.toLowerCase(java.util.Locale.ROOT);
+            int at = label.indexOf('@');
+            if (folded.equals(label) || at > 0 && folded.equals(label.substring(0, at))) return null;
+        }
+        return text.isEmpty() ? null : text;
+    }
+    private static String cleanRemark(String value) { return cleanRemark(value, null); }
 
     Detail detail(String id, long now) {
         Detail d = details.get(id);
@@ -194,7 +209,9 @@ final class Store {
                     if (!wallets) a.wallet = null;
                     if (a.windows == null || a.windows.contains(null)) throw new IllegalArgumentException();
                     if (a.email != null && !a.email.trim().isEmpty()) a.label = a.email.trim();
-                    if (a.label == null || a.label.trim().isEmpty()) a.label = "账号";
+                    a.label = a.label == null ? "" : a.label.trim();
+                    a.remark = cleanRemark(a.remark, a.label);
+                    if (a.label.isEmpty()) a.label = "账号";
                 }
                 d.received = now;
                 details.put(d.id, d);

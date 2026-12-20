@@ -12,8 +12,10 @@ enum WalletFixture {
     static func detail(swapped: Bool = false, reversed: Bool = false, numbered: Bool = false) -> String {
         let nameA = numbered ? (reversed ? "账号 2" : "账号 1") : "long.account.for.wallet.testing@example.org"
         let nameB = numbered ? (reversed ? "账号 1" : "账号 2") : "private-b@example.org"
-        let a = #"{"accountKey":"opaque-a","label":"A","observedAt":"2026-01-01T09:58:00Z","email":"\#(nameA)","plan":"team-premium","windows":[{"period":"7d","usedPct":28,"rawUsedPct":28,"capPct":100,"weight":2,"expectedUsedPct":92,"resetAt":"2026-01-02T17:00:00Z","estimated":false}],"wallet":\#(swapped ? empty : amount)}"#
-        let b = #"{"accountKey":"opaque-b","label":"B","email":"\#(nameB)","plan":"Pro","windows":[{"period":"7d","usedPct":65,"rawUsedPct":52,"capPct":80,"weight":1,"resetAt":"2026-01-01T17:00:00Z","estimated":false}],"wallet":\#(swapped ? amount : empty)}"#
+        let remarkA = numbered ? "" : #","remark":"Aster""#
+        let remarkB = numbered ? "" : #","remark":"Beryl""#
+        let a = #"{"accountKey":"opaque-a","label":"A","observedAt":"2026-01-01T09:58:00Z","email":"\#(nameA)"\#(remarkA),"plan":"team-premium","windows":[{"period":"7d","usedPct":28,"rawUsedPct":28,"capPct":100,"weight":2,"expectedUsedPct":92,"resetAt":"2026-01-02T17:00:00Z","estimated":false}],"wallet":\#(swapped ? empty : amount)}"#
+        let b = #"{"accountKey":"opaque-b","label":"B","email":"\#(nameB)"\#(remarkB),"plan":"Pro","windows":[{"period":"7d","usedPct":65,"rawUsedPct":52,"capPct":80,"weight":1,"resetAt":"2026-01-01T17:00:00Z","estimated":false}],"wallet":\#(swapped ? amount : empty)}"#
         let rows = (reversed ? [b, a] : [a, b]).joined(separator: ",")
         return #"{"id":"codex","label":"Codex","accounts":[\#(rows)],"wallet":{"credits":12.50,"quantity":2,"expiries":[null,"2026-01-01T12:00:00Z"],"partial":false,"creditsPartial":false,"cardsPartial":false}}"#
     }
@@ -414,14 +416,16 @@ struct Checks {
         let address = String(repeating: "long", count: 15) + "+qa@example.org"
         let names = Data(#"""
         {"id":"claude","label":"Claude","accounts":[
-          {"email":" \#(address) ","label":"账号 0001","plan":"team-premium","windows":[]},
-          {"email":null,"label":"账号 0002","plan":"Max","windows":[]},
+          {"email":" \#(address) ","label":"账号 0001","remark":"  Aster   Team\n","plan":"team-premium","windows":[]},
+          {"email":null,"label":"账号 0002","remark":"Beryl","plan":"Max","windows":[]},
           {"email":"  ","label":"账号 0003","plan":"Pro","windows":[]},
           {"label":"账号 0004","plan":"Pro","windows":[]}]}
         """#.utf8)
         let accountRepo = Repository(store: store, client: Client { _ in (names, 200) })
         let accounts = try await accountRepo.detail(.claude, session: replacement).accounts
-        precondition(accounts.map(\.displayName) == [address, "账号 0002", "账号 0003", "账号 0004"])
+        precondition(accounts.map(\.displayName) == ["Aster Team  " + address, "Beryl", "账号 0003", "账号 0004"])
+        precondition(accounts[0].remarkText == "Aster Team" && accounts[0].addressText == address)
+        precondition(accounts[1].remarkText == "Beryl" && accounts[1].addressText == nil)
         precondition(accounts[0].plan == "team-premium")
         precondition(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("summary.json").path))
         print("PASS long account email, label fallback and memory-only detail")

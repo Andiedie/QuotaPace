@@ -7,7 +7,7 @@
 ## 部署
 
 1. 按 [服务端说明](../Server/README.md) 安装服务或更新到同一版本。在独立的 HTTPS 域名上使用 [Caddy 示例](Caddyfile.example)，把 `quota.example` 替换为自己的域名，保留原站点所需的 TLS 配置。
-2. 只将 `Web/public/` 中的文件部署到 `/srv/quotapace/`，确保站点用户有读取权限。也可以从 [v1.7.0 release](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.0) 下载 `QuotaPace-Web-1.7.0.zip`，解压后得到同一批静态文件。服务器脚本、测试、私有状态和配置放在站点目录之外。更新文件时保持资源列表与 Caddy 和 `sw.js` 一致，更新缓存版本号。
+2. 只将 `Web/public/` 中的文件部署到 `/srv/quotapace/`，确保站点用户有读取权限。也可以从 [v1.7.1 release](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.1) 下载 `QuotaPace-Web-1.7.1.zip`，解压后得到同一批静态文件。服务器脚本、测试、私有状态和配置放在站点目录之外。更新文件时保持资源列表与 Caddy 和 `sw.js` 一致，更新缓存版本号。
 3. 校验配置并平滑重载 Caddy。根路径应显示连接页，`/healthz` 应返回服务版本。保持 HTTPS 原始 Host 和 Origin，不要为数据接口开启跨域访问或代理缓存。仅 `/web/settings` 和 `/v1/settings` 接受最大 8 KB 的请求体，其他路径仍限制为 2 KB。禁止记录请求体、Cookie 和授权头。
 4. 服务启动时从 `QUOTAPACE_TOKEN` 或私有文件读取 Token。详情见[服务端配置](../Server/README.md#配置连接)。如果填写另一个 HTTPS 站点，页面会提供该站点的链接。请核实地址后在目标站点输入 Token。当前站点不会代为转发。
 

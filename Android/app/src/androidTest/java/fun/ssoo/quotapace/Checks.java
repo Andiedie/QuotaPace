@@ -206,13 +206,22 @@ public final class Checks extends Instrumentation {
         return arrow;
     }
 
+    private static int findStyle(android.text.style.StyleSpan[] spans, android.text.Spanned text, int at) {
+        for (var span : spans) if (text.getSpanStart(span) <= at && at < text.getSpanEnd(span)) return span.getStyle();
+        return -1;
+    }
+    private static Integer findInk(android.text.style.ForegroundColorSpan[] spans, android.text.Spanned text, int at) {
+        for (var span : spans) if (text.getSpanStart(span) <= at && at < text.getSpanEnd(span)) return span.getForegroundColor();
+        return null;
+    }
+
     private void checkHidden(View view) {
         var node = view.createAccessibilityNodeInfo();
         String fields = "" + node.getText() + node.getContentDescription() + node.getHintText() + view.getTooltipText();
         if (android.os.Build.VERSION.SDK_INT >= 30) fields += node.getStateDescription();
         node.recycle();
         if (view instanceof TextView t) fields += "" + t.getText() + t.getHint();
-        for (String fragment : new String[]{"@", "alexandra", "example.org", "private-", "账号 A", "账号 B"})
+        for (String fragment : new String[]{"@", "alexandra", "example.org", "private-", "Aster", "Beryl", "账号 A", "账号 B"})
             check(!fields.contains(fragment), "hidden identity exposed in UI or accessibility");
         if (view instanceof ViewGroup group)
             for (int i = 0; i < group.getChildCount(); i++) checkHidden(group.getChildAt(i));
@@ -645,7 +654,7 @@ public final class Checks extends Instrumentation {
             checkHidden(root);
             View eye = toolbarAction(recreated, "显示邮箱");
             eye.performClick();
-            check(find(root, "private-fable@example.org") != null && find(root, "Fable 周") != null, "reveal Fable");
+            check(find(root, "Beryl  private-fable@example.org") != null && find(root, "Fable 周") != null, "reveal Fable");
             check(eye == toolbarAction(recreated, "隐藏邮箱"), "keep the focused toolbar button attached");
             eye.performClick();
             checkHidden(root);
@@ -782,7 +791,7 @@ public final class Checks extends Instrumentation {
             clickable(a.body, "Claude").performClick();
             detailHeader(a, "Claude 详情", "返回概览");
             clickable(a.body, "private-first").performClick();
-            clickable(a.body, "private-fable@example.org").performClick();
+            clickable(a.body, "Beryl  private-fable@example.org").performClick();
             check(find(a.body, "暂无窗口") != null && find(a.body, "Fable 周") != null, "both accounts expanded");
         });
         settle();
@@ -1384,7 +1393,7 @@ public final class Checks extends Instrumentation {
                 }
                 case "/v1/pools/claude" -> String.format("""
                     {"id":"claude","accounts":[{"label":"private-first","accountKey":"private-A","windows":[]},
-                    {"accountKey":"private-B","label":"private-hint","email":"private-fable@example.org",
+                    {"accountKey":"private-B","label":"private-hint","email":"private-fable@example.org","remark":"Beryl",
                      "plan":"Max","observedAt":"%s","windows":[
                       {"period":"5h","usedPct":0,"rawUsedPct":0,"weight":2,"capPct":100,"resetAt":"%s"},
                       {"period":"7d","usedPct":72,"rawUsedPct":72,"weight":5,"capPct":100,"resetAt":"%s"},
@@ -1399,7 +1408,7 @@ public final class Checks extends Instrumentation {
                 case "/v1/pools/gemini" -> "{\"id\":\"gemini\",\"accounts\":[]}";
                 case "/v1/summary" -> data;
                 case "/v1/pools/codex" -> String.format("""
-                    {"id":"codex","accounts":[{"label":"账号 A","email":"%s","plan":"%s","observedAt":"%s","windows":[
+                    {"id":"codex","accounts":[{"label":"账号 A","email":"%s","remark":"Aster","plan":"%s","observedAt":"%s","windows":[
                     {"period":"7d","usedPct":33,"rawUsedPct":26,"expectedUsedPct":50,"weight":5,"capPct":80},
                     {"period":"5h","usedPct":45,"rawUsedPct":36,"capPct":80}]},
                     {"label":"账号 B","windows":[]}],"wallet":{"credits":314,"expiries":[null]}}
@@ -1422,7 +1431,7 @@ public final class Checks extends Instrumentation {
                 check(content.contains("Codex") && content.contains("账号 B") && content.contains("314"), "detail");
                 check(!content.contains("管理账号") && countViews(decor, EditText.class) == 0, "read-only account detail");
                 check(!content.contains("账号 A") && content.contains(EMAIL), "prefer email over label");
-                TextView email = (TextView) find(decor, EMAIL);
+                TextView email = (TextView) find(decor, "Aster  " + EMAIL);
                 TextView plan = (TextView) find(decor, PLAN + " · 5×");
                 for (TextView line : new TextView[]{email, plan}) {
                     check(line != null && line.getLayout() != null && line.getLineCount() > 0, "account layout");
@@ -1431,7 +1440,15 @@ public final class Checks extends Instrumentation {
                             && line.getLayout().getLineEnd(last) == line.length(), "account text clipped");
                 }
                 check(!email.isSaveEnabled() && !email.isImportantForAutofill(), "email view privacy");
-                check(!Quota.JSON.toJson(Sync.state).contains(EMAIL), "email in snapshot");
+                check(!Quota.JSON.toJson(Sync.state).contains(EMAIL)
+                        && !Quota.JSON.toJson(Sync.state).contains("Aster"), "email in snapshot");
+                android.text.Spanned shown = (android.text.Spanned) email.getText();
+                android.text.style.StyleSpan[] fonts = shown.getSpans(0, shown.length(), android.text.style.StyleSpan.class);
+                android.text.style.ForegroundColorSpan[] inks = shown.getSpans(0, shown.length(), android.text.style.ForegroundColorSpan.class);
+                check(shown.toString().equals("Aster  " + EMAIL)
+                        && findStyle(fonts, shown, 0) == android.graphics.Typeface.BOLD
+                        && findStyle(fonts, shown, shown.length() - 1) == android.graphics.Typeface.NORMAL
+                        && findInk(inks, shown, shown.length() - 1) == ((MainActivity) a).MUTED, "remark emphasis and muted mailbox");
                 View widget = QuotaWidget.render(c, Sync.state, 123, 350, 300).apply(c, new FrameLayout(c));
                 check(!text(widget).contains(EMAIL), "email in widget");
                 ((View) email.getParent()).performClick();

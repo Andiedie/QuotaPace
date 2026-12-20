@@ -29,10 +29,10 @@ QuotaPace has four clients and one shared server. The [web app](Web/), macOS app
 
 | Client | What you get | Requirements | Get it |
 | --- | --- | --- | --- |
-| [Web](Web/) | Installable PWA for desktop and mobile browsers | A current browser and an HTTPS server | Self-host `QuotaPace-Web-1.7.0.zip` or deploy from [`Web/`](Web/) |
-| macOS | Menu bar app, full window, Settings and CLI | macOS 13+ on Apple silicon | Download `QuotaPace-1.7.0-arm64.zip`, or build from source |
-| iPad | Native app and home screen widgets | iPadOS 17+; SideStore or personal signing | Download `QuotaPace-iPad-SideStore-1.1.0.ipa`; see [iPad/README.md](iPad/README.md) |
-| Android | Native app and home screen widgets | Android 8.0+ | Download `QuotaPace-Android-1.1.0-debug.apk`; see [Android/README.md](Android/README.md) |
+| [Web](Web/) | Installable PWA for desktop and mobile browsers | A current browser and an HTTPS server | Self-host `QuotaPace-Web-1.7.1.zip` or deploy from [`Web/`](Web/) |
+| macOS | Menu bar app, full window, Settings and CLI | macOS 13+ on Apple silicon | Download `QuotaPace-1.7.1-arm64.zip`, or build from source |
+| iPad | Native app and home screen widgets | iPadOS 17+; SideStore or personal signing | Download `QuotaPace-iPad-SideStore-1.1.1.ipa`; see [iPad/README.md](iPad/README.md) |
+| Android | Native app and home screen widgets | Android 8.0+ | Download `QuotaPace-Android-1.1.1-debug.apk`; see [Android/README.md](Android/README.md) |
 | [Server](Server/README.md) | Shared snapshots for every client and widget | Linux host with Python 3.9+ and the Magpie gateway | Deploy from [`Server/`](Server/README.md) |
 
 Deploy [QuotaPace Server](Server/README.md) once and configure a shared token at startup. Enter the server URL and the same token on the web app, Mac, iPad and Android. The installable web app, native apps and widgets then use the same snapshots. Local sources remain available on the Mac. When the server owner enables `QUOTAPACE_MANAGE=1`, new shared-token connections can manage sources and one refresh threshold on all four platforms. Manage Claude and Codex accounts and limits in Magpie; set Gemini CLI 5-hour and weekly percentage caps in QuotaPace settings. Accounts disabled manually in Magpie are hidden from QuotaPace. Existing read-only connections retain their permissions.
@@ -47,15 +47,15 @@ Deploy [QuotaPace Server](Server/README.md) once and configure a shared token at
 
 ## Install
 
-Download the package for your platform from the [v1.7.0 release](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.0). Every package has a matching `.sha256` file; run `shasum -a 256 -c <file>.sha256` in the download folder and continue after `OK`.
+Download the package for your platform from the [v1.7.1 release](https://github.com/Andiedie/QuotaPace/releases/tag/v1.7.1). Every package has a matching `.sha256` file; run `shasum -a 256 -c <file>.sha256` in the download folder and continue after `OK`.
 
 ### Web
 
-Self-host the static web app: download `QuotaPace-Web-1.7.0.zip`, extract its files into `/srv/quotapace/` and configure the server as described in [Web/README.md](Web/README.md). Then open your own server URL in a browser and connect with the server token. On iPad or Android, use **Add to Home Screen** to install it as a PWA.
+Self-host the static web app: download `QuotaPace-Web-1.7.1.zip`, extract its files into `/srv/quotapace/` and configure the server as described in [Web/README.md](Web/README.md). Then open your own server URL in a browser and connect with the server token. On iPad or Android, use **Add to Home Screen** to install it as a PWA.
 
 ### macOS
 
-Download `QuotaPace-1.7.0-arm64.zip` for Apple silicon (macOS 13+), unzip the app and move it to `~/Applications`. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, review [Apple's guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+Download `QuotaPace-1.7.1-arm64.zip` for Apple silicon (macOS 13+), unzip the app and move it to `~/Applications`. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, review [Apple's guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
 To build from source, install Xcode or its Command Line Tools and run:
 
@@ -68,11 +68,11 @@ open build/QuotaPace.app
 
 ### Android
 
-Download `QuotaPace-Android-1.1.0-debug.apk` for Android 8.0+. It uses a debug signature, so allow installation from your browser or file manager. Open the app, connect to the server, then add a home screen widget. Build and verification steps are in [Android/README.md](Android/README.md).
+Download `QuotaPace-Android-1.1.1-debug.apk` for Android 8.0+. It uses a debug signature, so allow installation from your browser or file manager. Open the app, connect to the server, then add a home screen widget. Build and verification steps are in [Android/README.md](Android/README.md).
 
 ### iPad
 
-Download `QuotaPace-iPad-SideStore-1.1.0.ipa` for iPadOS 17+. It is a SideStore import package with a temporary signature, not an App Store or TestFlight build. Import it into SideStore to sign it with your personal team, or build the Xcode project in [iPad/README.md](iPad/README.md). Open the app and connect to the server before adding a home screen widget.
+Download `QuotaPace-iPad-SideStore-1.1.1.ipa` for iPadOS 17+. It is a SideStore import package with a temporary signature, not an App Store or TestFlight build. Import it into SideStore to sign it with your personal team, or build the Xcode project in [iPad/README.md](iPad/README.md). Open the app and connect to the server before adding a home screen widget.
 
 ### Server
 
@@ -137,7 +137,7 @@ Sync reads the latest stored measurements. Set one age threshold for automatic r
 
 ## Privacy and support
 
-On macOS and Web, account details show Magpie remarks before email addresses by default: the remark is emphasized and the mailbox follows in muted text, while accounts without a remark still show the mailbox. Before sharing your screen, select the eye in the toolbar to replace remarks, addresses and account labels with temporary numbers together. The same account keeps its number in the full list and in Fable. Select the crossed-out eye to show both again. The choice applies to the current browser tab or app session. Quotas, plans and balances remain visible.
+On all four clients, account details show Magpie remarks before email addresses by default: the remark is emphasized and the mailbox follows in muted text, while accounts without a remark still show the mailbox. Before sharing your screen, select the eye in the toolbar to replace remarks, addresses and account labels with temporary numbers together. The same account keeps its number in the full list and in Fable. Select the crossed-out eye to show both again. The choice applies to the current browser tab or app session. Quotas, plans and balances remain visible.
 
 Private server snapshots include remarks, email addresses, usage, balances and expiry dates. Local Mac snapshots omit emails and card IDs but keep remarks for local display. The server stores gateway keys for managed sources. Local mode uses macOS Keychain.
 

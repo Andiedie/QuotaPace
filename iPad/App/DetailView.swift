@@ -83,14 +83,18 @@ struct DetailContent: View {
 
     private struct AccountRow: Identifiable {
         let id, name: String
+        let remark, address: String?
         let account: Details.Account
     }
 
     @ViewBuilder private func accountsSection(_ detail: Details) -> some View {
         let accounts = detail.accounts.enumerated().map { index, account in
             let displayName = model.showsEmail ? account.displayName : "账号 \(index + 1)"
+            let remark = model.showsEmail ? account.remarkText : nil
+            let address = model.showsEmail ? account.addressText : nil
             let key = account.accountKey.map { "key/" + $0 } ?? "\(index)/\(account.label)"
-            return AccountRow(id: "\(pool.id.rawValue)/\(key)", name: displayName, account: account)
+            return AccountRow(id: "\(pool.id.rawValue)/\(key)", name: displayName,
+                              remark: remark, address: address, account: account)
         }
         if let wallet = detail.wallet {
             WalletLabel(wallet: wallet, now: now, accounts: detail.accounts, total: true)
@@ -126,7 +130,7 @@ struct DetailContent: View {
         let key = row.id
         let open = model.expanded.contains(key)
         let plan = account.plan.replacingOccurrences(of: "-", with: " ").capitalized
-        let name = accountName(row.name).fontWeight(.semibold)
+        let name = accountName(row)
         let tier = Text(verbatim: plan).font(.subheadline).foregroundStyle(.secondary)
         let layout = wide ? AnyLayout(HStackLayout(alignment: .quotaTrack, spacing: 16))
                           : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
@@ -213,6 +217,21 @@ struct DetailContent: View {
     // Keep long addresses intact when they wrap, including in the wallet.
     private func accountName(_ displayName: String) -> some View {
         Text(verbatim: displayName).typesettingLanguage(Locale.Language(identifier: "zxx"))
+            .privacySensitive().fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func accountName(_ row: AccountRow) -> some View {
+        let text: Text
+        if let remark = row.remark, let address = row.address {
+            text = Text(verbatim: remark).fontWeight(.semibold)
+                + Text("  ")
+                + Text(verbatim: address).fontWeight(.regular).foregroundColor(.secondary)
+        } else if let remark = row.remark {
+            text = Text(verbatim: remark).fontWeight(.semibold)
+        } else {
+            text = Text(verbatim: row.name).fontWeight(.semibold)
+        }
+        return text.typesettingLanguage(Locale.Language(identifier: "zxx"))
             .privacySensitive().fixedSize(horizontal: false, vertical: true)
     }
 

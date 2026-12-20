@@ -70,6 +70,11 @@ class SurfaceTests(unittest.TestCase):
         self.assertIn(r'let displayName = model.showsEmail ? account.displayName : "账号 \(index + 1)"', detail)
         self.assertIn("Text(verbatim: displayName)", detail)
         self.assertEqual(detail.count("account.displayName"), 1)
+        self.assertIn("let remark = model.showsEmail ? account.remarkText : nil", detail)
+        self.assertIn("let address = model.showsEmail ? account.addressText : nil", detail)
+        self.assertIn("Text(verbatim: remark)", detail)
+        self.assertIn("Text(verbatim: address)", detail)
+        self.assertIn(".foregroundColor(.secondary)", detail)
         self.assertNotRegex(detail, r"\.(accessibility\w+|help)\([^\n]*(account\.|key\b)")
         self.assertNotIn(".blur(", detail)
         self.assertIn(".privacySensitive()", detail)
@@ -150,8 +155,8 @@ class SurfaceTests(unittest.TestCase):
 
     def test_matching_version_across_targets(self):
         project = source("QuotaPace.xcodeproj/project.pbxproj")
-        self.assertEqual(project.count("MARKETING_VERSION = 1.1.0;"), 6)
-        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 8;"), 6)
+        self.assertEqual(project.count("MARKETING_VERSION = 1.1.1;"), 6)
+        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 9;"), 6)
 
     def test_offline_about_uses_installed_version(self):
         settings = source("App/SettingsView.swift")
