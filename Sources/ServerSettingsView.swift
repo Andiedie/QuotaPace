@@ -21,8 +21,8 @@ final class ServerSettingsView: NSView {
         self.link = link
         self.request = request
         self.tabs = tabs
-        super.init(frame: NSRect(x: 18, y: 61, width: 546, height: 451))
-        scroll.frame = NSRect(x: 0, y: 0, width: width, height: 421)
+        super.init(frame: NSRect(x: 18, y: 61, width: 546, height: 541))
+        scroll.frame = NSRect(x: 0, y: 0, width: width, height: 511)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -30,7 +30,7 @@ final class ServerSettingsView: NSView {
         list.frame = scroll.bounds
         scroll.documentView = list
         addSubview(scroll)
-        status.frame = NSRect(x: 0, y: 427, width: width, height: 22)
+        status.frame = NSRect(x: 0, y: 517, width: width, height: 22)
         status.font = .systemFont(ofSize: 12, weight: .medium)
         status.lineBreakMode = .byTruncatingTail
         addSubview(status)

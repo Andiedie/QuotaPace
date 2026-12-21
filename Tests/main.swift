@@ -110,6 +110,24 @@ prefs.select("local|grok", true)
 check(prefs.visible.count == 3 && prefs.order.count == 4, "first three, no duplicates")
 prefs.move("local|grok", -1)
 check(prefs.visible.last == "local|grok", "fourth item into tray")
+var menuPrefs = Preferences(
+    sources: [Source(id: "local", name: "本机")],
+    order: ["local|claude", "local|codex", "local|agy-cli", "local|opencode-go"])
+check(
+    menuPrefs.visible == ["local|claude", "local|codex", "local|agy-cli"]
+        && menuPrefs.menuBar == nil,
+    "legacy menu bar shows the first three enabled providers")
+menuPrefs.setMenuBar("local|codex", false)
+menuPrefs.setMenuBar("local|opencode-go", true)
+check(
+    menuPrefs.visible == ["local|claude", "local|agy-cli", "local|opencode-go"],
+    "menu bar chooses which providers and keeps display order")
+menuPrefs.setMenuBar("local|codex", true)
+check(menuPrefs.visible.count == 3 && !menuPrefs.visible.contains("local|codex"), "menu bar limits to three")
+let menuRoundtrip = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(menuPrefs))
+check(menuRoundtrip.menuBar == menuPrefs.menuBar && menuRoundtrip.visible == menuPrefs.visible, "menu bar selection persists")
+menuPrefs.select("local|opencode-go", false)
+check(!menuPrefs.visible.contains("local|opencode-go"), "deselecting a provider removes its menu bar row")
 check(prefs.perspective == .used, "fresh overview starts with usage")
 prefs.perspective = .remaining
 let src = prefs.sources[1]
@@ -240,6 +258,16 @@ func controls(_ editor: SettingsWindow) -> [NSButton] {
 }
 controls(editor).first { $0.toolTip == "上移 Claude · demo-host" }?.performClick(nil)
 check(newPrefs.order.first == "demo|claude", "move real provider up")
+let menuBarChecks = controls(editor).compactMap { $0 as? Toggle }.filter { $0.title == "菜单栏" }
+check(menuBarChecks.count == 4, "each local provider has a menu bar checkbox")
+menuBarChecks.first { $0.toolTip?.contains("Codex") == true }!.performClick(nil)
+check(newPrefs.visible == ["demo|claude", "local|grok"], "local menu bar selection drops one row")
+let freedSlot = controls(editor).compactMap { $0 as? Toggle }.first {
+    $0.title == "菜单栏" && $0.toolTip?.contains("Gemini") == true
+}
+check(freedSlot?.isEnabled == true && freedSlot?.state == .off, "free menu bar slot enables another row")
+freedSlot?.performClick(nil)
+check(newPrefs.visible == ["demo|claude", "local|grok", "local|agy-cli"], "local menu bar fills a freed slot")
 var alternatePrefs = prefs
 let alternate = SettingsWindow(
   prefs: prefs, snapshot: Snapshot(catalog: ["local": ["agy-cli", "devin"]]),
@@ -637,11 +665,11 @@ let perspectiveMenu = choices.first { $0.toolTip == "额度视角" }
 check(
   perspectiveMenu?.itemTitles == ["已用", "剩余"] && perspectiveMenu?.title == "剩余",
   "settings perspective")
-let displayChecks = controls(editor).compactMap { $0 as? Toggle }.sorted {
-  $0.frame.minY < $1.frame.minY
-}
+let displayOptions = ["显示额度百分比", "显示账号数", "开机启动"]
+let displayChecks = controls(editor).compactMap { $0 as? Toggle }
+  .filter { displayOptions.contains($0.title) }.sorted { $0.frame.minY < $1.frame.minY }
 check(
-  displayChecks.map(\.title) == ["显示额度百分比", "显示账号数", "开机启动"], "display choices precede startup")
+  displayChecks.map(\.title) == displayOptions, "display choices precede startup")
 let displayFrames = displayChecks.map { $0.convert($0.bounds, to: editor.window!.contentView) }
 check(
   Set(displayFrames.map(\.minX)).count == 1
@@ -1786,7 +1814,7 @@ do {
         "no layout jumps or clipped panels between settings tabs")
       if linked {
         check(
-          root.bounds.height < 560
+          root.bounds.height < 640
             && root.subviews.contains { $0.frame.minY > 52 && $0.frame.minY < 80 },
           "server content follows header without an empty row")
       }

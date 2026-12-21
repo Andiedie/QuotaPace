@@ -62,6 +62,9 @@ struct Preferences: Codable, Equatable {
     var perspective: Perspective = .remaining
     var showCount = true
     var theme: DisplayTheme = .system
+    // Menu bar rows selected by this Mac. Absent keeps the first three enabled providers.
+    var menuBar: [String]? = nil
+    static let menuBarLimit = 3
     // Local sources, ordering and threshold remain intact while the server is active.
     var server: ServerLink? = nil
     // Optional local SSH socket imported when retiring the legacy Python client.
@@ -88,7 +91,21 @@ struct Preferences: Codable, Equatable {
         if server != nil { return Self.serverRows }
         return order.filter { key in sources.contains { $0.enabled && key.hasPrefix($0.id + "|") } }
     }
-    var visible: [String] { Array(selected.prefix(3)) }
+    var visible: [String] {
+        guard let menuBar else { return Array(selected.prefix(Self.menuBarLimit)) }
+        let chosen = Set(menuBar)
+        return Array(selected.filter(chosen.contains).prefix(Self.menuBarLimit))
+    }
+    mutating func setMenuBar(_ id: String, _ flag: Bool) {
+        var chosen = visible
+        if flag {
+            guard selected.contains(id), chosen.count < Self.menuBarLimit, !chosen.contains(id) else { return }
+            chosen.append(id)
+        } else {
+            chosen.removeAll { $0 == id }
+        }
+        menuBar = chosen
+    }
     func source(_ key: String) -> Source? { sources.first { key.hasPrefix($0.id + "|") } }
     static func initial(rules: JSON) -> Preferences {
         var sources = [Source(id: "local", name: "本机")]
@@ -102,7 +119,10 @@ struct Preferences: Codable, Equatable {
                            perspective: .used)
     }
     mutating func select(_ id: String, _ flag: Bool) {
-        if !flag { order.removeAll { $0 == id } } else if !order.contains(id) { order.append(id) }
+        if !flag {
+            order.removeAll { $0 == id }
+            menuBar = menuBar?.filter { $0 != id }
+        } else if !order.contains(id) { order.append(id) }
     }
     mutating func move(_ id: String, _ delta: Int) {
         guard let index = order.firstIndex(of: id), order.indices.contains(index + delta) else { return }
@@ -112,6 +132,7 @@ struct Preferences: Codable, Equatable {
         sources.removeAll { $0.id == id }
         order.removeAll { $0.hasPrefix(id + "|") }
         fable = fable.filter { !$0.hasPrefix(id + "|") }
+        menuBar = menuBar?.filter { !$0.hasPrefix(id + "|") }
     }
     static func load() -> Preferences { Storage.load("preferences") ?? initial(rules: Storage.rules()) }
 }
@@ -130,6 +151,7 @@ extension Preferences {
         perspective = try box.decodeIfPresent(Perspective.self, forKey: .perspective) ?? .remaining
         showCount = try box.decodeIfPresent(Bool.self, forKey: .showCount) ?? true
         theme = (try? box.decode(DisplayTheme.self, forKey: .theme)) ?? .system
+        menuBar = try box.decodeIfPresent([String].self, forKey: .menuBar)
         server = try box.decodeIfPresent(ServerLink.self, forKey: .server)
         identityAgent = try box.decodeIfPresent(String.self, forKey: .identityAgent)
     }

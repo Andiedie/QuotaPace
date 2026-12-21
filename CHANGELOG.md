@@ -5,6 +5,7 @@
 - 新增 OpenCode Go 订阅：QuotaPace 从 Magpie 读取 OpenCode Go 的 5 小时、7 天和月额度，Web 与 macOS 已支持。月额度显示为第三个窗口；未知套餐时不再出现多余的缺省提示。
 - Gemini 的 agys 账号显示 Profile 名加邮箱，沿用 Magpie 备注名加邮箱的样式和隐私切换。原生 agy 仍只显示邮箱。
 - 没有待恢复额度时不再显示占位说明。OpenCode Go 图标在 macOS 保持原色，不再被菜单栏模板渲染成单色块。
+- macOS 菜单栏图标可在「菜单栏」或「本机」页逐项勾选，按显示顺序最多显示 3 个供应商；未勾选的保留在弹窗中，全部不选时只显示图标。本地和服务器连接都支持。
 
 ## QuotaPace 1.7.1
 

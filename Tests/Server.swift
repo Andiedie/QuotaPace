@@ -227,12 +227,27 @@ import Foundation
                controls(NSButton.self).contains { $0.title == "显示账号数" }, "server displays device-only preferences")
         expect(!controls(Choice.self).contains { $0.toolTip?.contains("间隔") == true }
                && !controls(NSButton.self).contains { $0.title.contains("邮箱") }, "no local polling or email preference")
-        let checks = controls(Toggle.self).sorted { $0.frame.minY < $1.frame.minY }
-        expect(Set(checks.map(\.title)) == ["显示额度百分比", "显示账号数", "开机启动"] && checks.count == 3,
+        let localOptions = ["显示额度百分比", "显示账号数", "开机启动"]
+        let checks = controls(Toggle.self).filter { localOptions.contains($0.title) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+        expect(Set(checks.map(\.title)) == Set(localOptions) && checks.count == 3,
                "server mode retains the three local options")
         let frames = checks.map { $0.convert($0.bounds, to: editor.window!.contentView) }
         expect(Set(frames.map(\.minX)).count == 1 && frames[1].midY - frames[0].midY == frames[2].midY - frames[1].midY,
                "all three local checkboxes are aligned and equally spaced")
+        let menuBarToggles = controls(Toggle.self).filter { !localOptions.contains($0.title) }
+        expect(menuBarToggles.count == 4 && Set(menuBarToggles.map(\.title)) == ["Claude", "Codex", "Gemini", "OpenCode Go"],
+               "server mode exposes the four menu bar providers")
+        let opencodeToggle = menuBarToggles.first { $0.title == "OpenCode Go" }!
+        expect(opencodeToggle.state == .off && !opencodeToggle.isEnabled, "a full menu bar keeps the fourth provider disabled")
+        menuBarToggles.first { $0.title == "Gemini" }!.performClick(nil)
+        let opencodeAfter = controls(Toggle.self).first { $0.title == "OpenCode Go" }!
+        expect(opencodeAfter.isEnabled && !applied.visible.contains("local|agy-cli")
+               && !applied.visible.contains("local|opencode-go"), "freeing a slot enables another provider")
+        opencodeAfter.performClick(nil)
+        expect(applied.visible == ["local|claude", "local|codex", "local|opencode-go"]
+               && applied.perspective == prefs.perspective && applied.server == prefs.server,
+               "server mode changes only the local menu bar rows")
         let mode = controls(Choice.self).first { $0.toolTip == "额度视角" }
         expect(mode?.itemTitles == ["已用", "剩余"] && mode?.title == prefs.perspective.label,
                "the saved perspective is selected in device settings")

@@ -333,7 +333,7 @@ final class SettingsWindow: NSWindowController {
     }
     private func serverPage(_ index: Int, link: ServerLink) {
         page = index
-        let root = Surface(frame: NSRect(x: 0, y: 0, width: 582, height: 520))
+        let root = Surface(frame: NSRect(x: 0, y: 0, width: 582, height: 610))
         root.bg = Palette.paper
         window?.setContentSize(root.frame.size)
         window?.contentView = root
@@ -349,13 +349,29 @@ final class SettingsWindow: NSWindowController {
         shared?.cancel()
         shared = nil
         root.text("菜单栏与外观", 18, 72, 350, 15, .semibold)
-        let display = Surface(frame: NSRect(x: 18, y: 107, width: 546, height: 220))
+        let display = Surface(frame: NSRect(x: 18, y: 107, width: 546, height: 322))
         display.border = .separatorColor
         display.corner = 12
         root.addSubview(display)
         deviceDisplay(display, compact: false)
-        root.text("服务器连接", 18, 352, 200, 15, .semibold)
-        let server = Surface(frame: NSRect(x: 18, y: 387, width: 546, height: 86))
+        display.line(220, 14)
+        display.text("菜单栏显示", 14, 230, 200, 13, .medium)
+        display.text("最多 3 项", display.bounds.width - 160 - 14, 232, 160, 11.5, .regular, .secondaryLabelColor, .right)
+        for (i, key) in prefs.selected.enumerated() {
+            let g = snapshot.group(key)
+            let x: CGFloat = i % 2 == 0 ? 14 : 276
+            let y: CGFloat = 258 + CGFloat(i / 2) * 30
+            let chosen = prefs.visible.contains(key)
+            display.logo(g.provider, x, y + 3, 16)
+            let toggle = Toggle(display, x + 22, y, 220, prefs.providerName(g.provider), chosen) { [weak self] on in
+                self?.change { $0.setMenuBar(key, on) }
+            }
+            toggle.toolTip = chosen || prefs.visible.count < Preferences.menuBarLimit
+                ? "在菜单栏图标显示 " + prefs.providerName(g.provider) : "菜单栏最多显示 3 项"
+            toggle.isEnabled = chosen || prefs.visible.count < Preferences.menuBarLimit
+        }
+        root.text("服务器连接", 18, 445, 200, 15, .semibold)
+        let server = Surface(frame: NSRect(x: 18, y: 480, width: 546, height: 80))
         server.border = .separatorColor
         server.corner = 12
         root.addSubview(server)
@@ -363,7 +379,7 @@ final class SettingsWindow: NSWindowController {
         let error = snapshot.errors["local"]
         let status = snapshot.checked["local"].map { "上次同步 " + age($0) } ?? "等待读数"
         server.text(error ?? status, 14, 47, 395, 12, .regular, error == nil ? .secondaryLabelColor : .systemOrange)
-        let remove = server.button(424, 28, 108, "删除服务器", h: 30) { [weak self] in
+        let remove = server.button(424, 25, 108, "删除服务器", h: 30) { [weak self] in
             self?.confirmRemoval(link)
         }
         remove.contentTintColor = .systemRed
@@ -491,6 +507,9 @@ final class SettingsWindow: NSWindowController {
         default:
             deviceDisplay(root, compact: true)
             root.text("显示顺序", 22, 193, 250, 13, .medium)
+            root.text(
+                "菜单栏最多 3 项", root.bounds.width - 22 - 159, 194, 159, 11.5, .regular,
+                .secondaryLabelColor, .right)
             for (i, k) in prefs.order.enumerated() {
                 let g = snapshot.group(k)
                 let name = prefs.providerName(g.provider)
@@ -516,16 +535,21 @@ final class SettingsWindow: NSWindowController {
                 if g.provider == "claude" {
                     row.addSubview(
                         Choice(
-                            NSRect(x: 220, y: 13, width: 88, height: 25), items: ["通用", "Fable"],
+                            NSRect(x: 214, y: 13, width: 82, height: 25), items: ["通用", "Fable"],
                             current: prefs.fable.contains(k) ? 1 : 0, help: "Claude 菜单栏主池"
                         ) { [weak self] i in
                             self?.change { if i == 1 { $0.fable.insert(k) } else { $0.fable.remove(k) } }
                         })
                 }
-                let place =
-                    prefs.visible.firstIndex(of: k).map { "菜单栏 \($0+1)" }
-                    ?? (prefs.source(k)?.enabled == true ? "仅弹窗" : "已暂停")
-                row.text(place, 307, 17, 82, 11.5, .regular, .secondaryLabelColor, .right)
+                let chosen = prefs.visible.contains(k)
+                let active = prefs.source(k)?.enabled == true
+                let menu = Toggle(row, 300, 13, 88, "菜单栏", chosen) { [weak self] on in
+                    self?.change { $0.setMenuBar(k, on) }
+                }
+                menu.toolTip = !active ? "来源已暂停"
+                    : chosen || prefs.visible.count < Preferences.menuBarLimit
+                        ? "在菜单栏图标显示 " + label : "菜单栏最多显示 3 项"
+                menu.isEnabled = active && (chosen || prefs.visible.count < Preferences.menuBarLimit)
                 for d in [-1, 1] {
                     let b = row.button(
                         d < 0 ? 397 : 428, 12, 28, "", d < 0 ? "chevron.up" : "chevron.down",

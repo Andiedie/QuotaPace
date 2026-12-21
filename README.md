@@ -88,7 +88,7 @@ Choose **额度视角** in Settings to display usage or remaining quota on this 
 
 1. Click the menu bar icon, then **设置 → 来源** (Settings → Sources). The local address is `http://127.0.0.1:3425`. Choose **编辑** (Edit) to change it or **添加来源** (Add Source) for a remote HTTPS gateway.
 2. Enter the gateway key if required. Click **保存并检测** (Save and Detect) after editing, then select the providers you want to track.
-3. In **菜单栏** (Menu Bar), drag providers into your preferred order. The first three appear in the menu bar. Click the icon to see the rest.
+3. In **菜单栏** (Menu Bar), drag providers into your preferred order. Check **菜单栏** on up to three providers to choose which rows appear in the menu bar icon; unchecked providers remain in the popover. Check none to show only the QuotaPace icon.
 
 <details>
 <summary>View source settings, provider order and account limits</summary>
