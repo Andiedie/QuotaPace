@@ -42,7 +42,7 @@ class SurfaceTests(unittest.TestCase):
 
     def test_images_in_both_targets(self):
         for image, filename in [("QuotaPaceLogo", "icon-192"), ("claude", "claude"),
-                                ("codex", "codex"), ("gemini", "gemini")]:
+                                ("codex", "codex"), ("gemini", "gemini"), ("opencode", "opencode")]:
             folder = ROOT / "Shared/Logos.xcassets" / (image + ".imageset")
             self.assertTrue((folder / "Contents.json").is_file(), image)
             item = json.loads((folder / "Contents.json").read_text())["images"][0]
@@ -155,8 +155,8 @@ class SurfaceTests(unittest.TestCase):
 
     def test_matching_version_across_targets(self):
         project = source("QuotaPace.xcodeproj/project.pbxproj")
-        self.assertEqual(project.count("MARKETING_VERSION = 1.1.1;"), 6)
-        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 9;"), 6)
+        self.assertEqual(project.count("MARKETING_VERSION = 1.1.2;"), 6)
+        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 10;"), 6)
 
     def test_offline_about_uses_installed_version(self):
         settings = source("App/SettingsView.swift")
@@ -214,9 +214,13 @@ class SurfaceTests(unittest.TestCase):
         self.assertIn('Picker("额度视角", selection: $mode)', device)
         self.assertIn("Mode.allCases", device)
         widget = source("Widget/QuotaPaceWidget.swift")
-        self.assertIn('default: .used) var perspective: ViewChoice', widget)
+        self.assertIn('default: .used) var perspective', widget)
         self.assertIn('entry.configuration.perspective.mode', widget)
-        self.assertIn('entry.configuration.source.provider', widget)
+        self.assertIn('entry.configuration.providers', widget)
+        self.assertIn('opencodeGo = "opencode-go"', widget)
+        self.assertIn('@Parameter(title: "第 1 家", default: .automatic)', widget)
+        self.assertIn('@Parameter(title: "第 2 家", default: .automatic)', widget)
+        self.assertIn('@Parameter(title: "第 3 家", default: .automatic)', widget)
         self.assertNotIn("@AppStorage", widget)
 
     def test_account_readings_include_perspective(self):
@@ -388,6 +392,8 @@ class SurfaceTests(unittest.TestCase):
     def test_large_text_overview_prioritizes_names_and_stacks_wallet(self):
         app = source("App/QuotaPaceApp.swift")
         weekly = app.split("struct WeeklyReading:")[1].split("struct FableReading:")[0]
+        self.assertIn("totalWeight", weekly)
+        self.assertIn("合计", weekly)
         self.assertIn(".layoutPriority(1)", weekly.split("private var title:")[1])
         wallet = app.split("struct WalletLabel:")[1]
         self.assertIn("ViewThatFits(in: .horizontal)", wallet)

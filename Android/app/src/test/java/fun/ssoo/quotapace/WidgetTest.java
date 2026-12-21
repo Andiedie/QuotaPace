@@ -76,6 +76,12 @@ public class WidgetTest {
         assertEquals(3, WidgetPlan.rows(320, 68, 1.2f, ""));
         assertEquals(1, WidgetPlan.rows(110, 40, 1f, ""));
         assertEquals(1, WidgetPlan.rows(40, 40, 1f, ""));
+        assertEquals(2, WidgetPlan.rows(250, 110, 1f, java.util.List.of("claude", "opencode-go")));
+        assertEquals(1, WidgetPlan.rows(110, 110, 1f, java.util.List.of("claude", "opencode-go")));
+        assertEquals(2, WidgetPlan.rows(250, 40, 1f, java.util.List.of("claude", "gemini")));
+        assertEquals(3, WidgetPlan.rows(250, 110, 1f, java.util.List.of("claude", "codex", "opencode-go")));
+        assertEquals("OpenCode Go", Quota.label("opencode-go"));
+        assertEquals(4, Quota.IDS.length);
     }
 
     @Test public void compactWidgetReservesTheAmountLineForModeAndValue() throws Exception {

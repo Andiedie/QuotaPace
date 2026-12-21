@@ -256,6 +256,7 @@ abstract class Screen extends Activity {
             case "claude" -> R.drawable.claude;
             case "codex" -> R.drawable.codex;
             case "gemini" -> R.drawable.gemini;
+            case "opencode-go" -> R.drawable.opencode;
             default -> R.drawable.brand;
         };
     }

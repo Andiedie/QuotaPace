@@ -12,12 +12,13 @@ import java.util.Set;
 
 final class Quota {
     static final Gson JSON = new Gson();
-    static final String[] IDS = {"claude", "codex", "gemini"};
+    static final String[] IDS = {"claude", "codex", "gemini", "opencode-go"};
 
     static String label(String id) {
-        if (id != null) for (String key : IDS) {
-            if (key.equals(id)) return key.substring(0, 1).toUpperCase(Locale.ROOT) + key.substring(1);
-        }
+        if ("claude".equals(id)) return "Claude";
+        if ("codex".equals(id)) return "Codex";
+        if ("gemini".equals(id)) return "Gemini";
+        if ("opencode-go".equals(id)) return "OpenCode Go";
         throw new IllegalArgumentException("未知供应商");
     }
 

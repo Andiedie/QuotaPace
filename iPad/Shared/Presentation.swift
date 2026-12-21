@@ -20,7 +20,7 @@ struct ProviderTitle: View {
     var size: CGFloat = 18
     var body: some View {
         HStack(spacing: 7) {
-            Image(provider.rawValue).renderingMode(provider == .codex ? .template : .original)
+            Image(provider.asset).renderingMode(provider == .codex ? .template : .original)
                 .resizable().scaledToFit().foregroundStyle(.primary)
                 .frame(width: size, height: size).accessibilityHidden(true)
             Text(provider.title).fontWeight(.semibold)

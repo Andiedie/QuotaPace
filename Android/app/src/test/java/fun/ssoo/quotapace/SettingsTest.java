@@ -73,6 +73,10 @@ public class SettingsTest {
         assertThrows(IllegalArgumentException.class, () -> page.source(item, "新", item.url, "", true, item.providers, "other", true, true));
         assertTrue(page.source(item, "改", item.url, "", false, item.providers, "", true, false)
                 .getAsJsonObject("source").get("clearKey").getAsBoolean());
+        JsonObject withOpenCode = page.source(item, "改", item.url, "", true,
+                List.of("claude", "codex", "opencode-go"), "", false, false);
+        assertEquals("[\"claude\",\"codex\",\"opencode-go\"]",
+                withOpenCode.getAsJsonObject("source").get("providers").toString());
         assertEquals("", page.source(null, "新", item.url, "", true, item.providers, "", false, false)
                 .getAsJsonObject("source").get("id").getAsString());
         assertEquals("local", page.source(local, "本机", local.url, "a/b", false, item.providers, "", false, false)

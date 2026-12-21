@@ -248,8 +248,8 @@ final class Settings {
             if (part.isEmpty() || part.equals(".") || part.equals("..") || part.matches(".*[?#\\\\\\s].*"))
                 throw new IllegalArgumentException("请核对转发前缀");
         }
-        if (providers.isEmpty() || !java.util.Arrays.asList("claude", "codex").containsAll(providers))
-            throw new IllegalArgumentException("请选择 Claude 或 Codex");
+        if (providers.isEmpty() || !java.util.Arrays.asList("claude", "codex", "opencode-go").containsAll(providers))
+            throw new IllegalArgumentException("请选择 Claude、Codex 或 OpenCode Go");
         if (clear && !key.isEmpty()) throw new IllegalArgumentException("请取消清除密钥后再输入新密钥");
         if (old != null && old.hasKey && !old.url.equals(url) && key.isEmpty() && !clear)
             throw new IllegalArgumentException("更改地址时请重新输入或清除密钥");

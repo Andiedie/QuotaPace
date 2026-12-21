@@ -1199,6 +1199,11 @@ def check(engine, url, store, out, cert, secret):
         assert page.locator("#pools time").evaluate_all(r"""times => times.length >= 7 && times.every(
             t => t.dateTime && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(t.title))""")
         expect(page.locator(".pool .count").first).to_have_text("7 个账号")
+        expect(page.locator('.pool[data-provider="claude"] .weight')).to_have_text("合计 29.5×")
+        expect(page.locator('.pool[data-provider="codex"] .weight')).to_have_text("合计 40×")
+        expect(page.locator('.pool[data-provider="gemini"] .weight')).to_have_text("合计 20×")
+        expect(page.locator('.pool[data-provider="opencode-go"] .weight')).to_have_text("合计 1×")
+        expect(page.locator("#accounts .provider-head .weight")).to_have_text("合计 29.5×")
         assert not any(text in page.content() for text in ["怎么看配速", "已计入通用周额度"])
         for i, pool in enumerate(source["summary"]["pools"]):
             check_quota(page.locator(".pool .weekly").nth(i), pool, "已用")
@@ -1370,6 +1375,8 @@ def check(engine, url, store, out, cert, secret):
         expect(page.locator(".pool .weekly .quota small")).to_have_text(["剩余"] * 4)
         expect(page.locator('#device [data-mode="left"]')).to_have_attribute("aria-pressed", "true")
         expect(page.locator(".pool .count")).to_have_count(0)
+        expect(page.locator(".pool .weight")).to_have_count(0)
+        expect(page.locator("#accounts .provider-head .weight")).to_have_count(0)
         check_reset_colors(page)
         if out:
             page.mouse.move(0, 0)
@@ -1491,7 +1498,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-21"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-22"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

@@ -446,12 +446,29 @@ check(
 check(
   premium.windows["7d"]?.weight == 6.25 && premium.rateLabel("claude", window: "7d") == "6.25×",
   "Team Premium total and detail share the weekly rate")
+var tenRate = uiSample
+tenRate.windows["7d"] = Window(id: tenRate.id, weight: 10, cap: 100, used: 20, reset: now + week)
+let rateGroup = Group(id: shown.id, accounts: [uiSample, tenRate])
+check(rateGroup.totalRateLabel == "30×", "provider total sums every account weekly rate")
+var missingRate = tenRate
+missingRate.windows["7d"]?.weight = nil
+check(
+  Group(id: shown.id, accounts: [uiSample, missingRate]).totalRateLabel == nil
+    && Group(id: shown.id, accounts: []).totalRateLabel == nil,
+  "unknown or absent account rates omit the provider total")
+panel.display(
+  prefs, Snapshot(groups: [rateGroup.id: rateGroup]), expanded: [], working: nil, message: nil, now: now)
+check(
+  labelText().contains { $0.contains("2 个账号") && $0.contains("合计 30×") },
+  "provider header shows account count and total weekly rate")
+panel.display(
+  prefs, Snapshot(groups: [shown.id: shown]), expanded: [], working: nil, message: nil, now: now)
 check(
   multiplier("claude", "team-premium", "fable/7d") == nil,
   "a weekly rate never implies a Fable rate")
 check(
-  planCard("agy-cli", "Google AI Pro").planSummary("agy-cli") == "Google AI Pro · ≈1×",
-  "estimated Google baseline")
+  planCard("agy-cli", "Google AI Pro").planSummary("agy-cli") == "Google AI Pro · 1×",
+  "exact Google baseline")
 check(
   planCard("agy-cli", "Google AI Ultra 20x").planSummary("agy-cli") == "Google AI Ultra · 20×",
   "no duplicate suffix")

@@ -248,7 +248,9 @@ struct OverviewContent: View {
                     VStack(alignment: .leading, spacing: 10) {
                         WeeklyReading(pool: pool, mode: mode, now: now,
                                       count: showCount && model.session?.scopes.contains("detail") == true
-                                        ? detail?.accounts.count : nil)
+                                        ? detail?.accounts.count : nil,
+                                      totalWeight: showCount && model.session?.scopes.contains("detail") == true
+                                        ? detail?.totalRateLabel : nil)
                         if pool.id == .claude, let detail, detail.hasFable {
                             FableReading(detail: detail, mode: mode, now: now)
                         }
@@ -303,6 +305,7 @@ struct WeeklyReading: View {
     let mode: Mode
     let now: Date
     let count: Int?
+    var totalWeight: String? = nil
     var heading: String? = nil
 
     var body: some View {
@@ -332,7 +335,8 @@ struct WeeklyReading: View {
                     .accessibilityHidden(true)
             }
             if let count {
-                let accounts = Text("\(count) 个账号").font(.subheadline).foregroundStyle(.secondary)
+                let summary = totalWeight.map { "\(count) 个账号 · 合计 \($0)" } ?? "\(count) 个账号"
+                let accounts = Text(summary).font(.subheadline).foregroundStyle(.secondary)
                 ViewThatFits(in: .horizontal) {
                     HStack { provider.fixedSize(); accounts.fixedSize() }
                     VStack(alignment: .leading, spacing: 4) { provider; accounts }

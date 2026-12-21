@@ -589,6 +589,10 @@ public final class MainActivity extends Screen {
         if (link) { chevron(top, false, false); gap(top, 5); }
         String count = Prefs.counts(this) && d != null && d.accounts != null && link
                 ? d.accounts.size() + " 个账号" : "";
+        if (Prefs.counts(this) && d != null && link) {
+            String total = d.totalRateLabel();
+            if (!total.isEmpty()) count = count.isEmpty() ? "合计 " + total : count + " · 合计 " + total;
+        }
         TextView accounts = text(top, narrow() ? "" : count, 13, MUTED);
         stretch(accounts);
         reading(top, p, link ? 26 : 28);

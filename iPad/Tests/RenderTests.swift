@@ -908,7 +908,7 @@ private actor TestService {
     }
 
     func testBrandAssetsAndTitle() throws {
-        for asset in ["QuotaPaceLogo"] + Provider.allCases.map(\.rawValue) {
+        for asset in ["QuotaPaceLogo"] + Provider.allCases.map(\.asset) {
             XCTAssertNotNil(UIImage(named: asset))
         }
         for appearance in [ColorScheme.light, .dark] {

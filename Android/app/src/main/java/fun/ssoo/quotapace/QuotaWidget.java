@@ -109,7 +109,7 @@ public class QuotaWidget extends AppWidgetProvider {
     }
 
     @Override public void onDeleted(Context c, int[] ids) {
-        for (int id : ids) Prefs.prefs(c).edit().remove("fixed" + id).remove("left" + id).apply();
+        for (int id : ids) Prefs.prefs(c).edit().remove("fixed" + id).remove("providers" + id).remove("left" + id).apply();
     }
 
     @Override public void onDisabled(Context c) {
@@ -169,26 +169,29 @@ public class QuotaWidget extends AppWidgetProvider {
         return switch (p.id) {
             case "claude" -> R.drawable.widget_claude;
             case "codex" -> R.drawable.widget_codex;
+            case "opencode-go" -> R.drawable.widget_opencode;
             default -> R.drawable.widget_gemini;
         };
     }
 
-    private static RemoteViews strip(Context c, Store s, int widget, int width, int height, String fixed,
-                                     boolean single, boolean left) {
+    private static List<Quota.Pool> pools(Store s, List<String> custom) {
+        List<Quota.Pool> selected = new java.util.ArrayList<>();
+        if (s.summary == null) return selected;
+        if (custom.isEmpty()) return s.summary.pools;
+        for (Quota.Pool p : s.summary.pools) if (custom.contains(p.id)) selected.add(p);
+        return selected;
+    }
+
+    private static RemoteViews strip(Context c, Store s, int widget, int width, int height,
+                                     List<Quota.Pool> selected, boolean single, boolean left) {
         RemoteViews root = new RemoteViews(c.getPackageName(), R.layout.strip);
         root.setOnClickPendingIntent(R.id.widget, open(c, ""));
         root.removeAllViews(R.id.rows);
-        boolean empty = s.summary == null || s.summary.pools.isEmpty();
-        Quota.Pool pinned = empty || fixed.isEmpty() ? null : s.summary.pool(fixed);
-        if (empty || (!fixed.isEmpty() && pinned == null)) {
-            placeholder(c, root, s, widget, empty);
-            return root;
-        }
-        int count = single ? 1 : Math.min(3, s.summary.pools.size());
+        int count = selected.size();
         int cell = width / count;
         String mode = Prefs.mode(left);
         for (int i = 0; i < count; i++) {
-            Quota.Pool p = pinned == null ? s.summary.pools.get(i) : pinned;
+            Quota.Pool p = selected.get(i);
             RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.tile);
             row.setTextViewCompoundDrawables(R.id.name, logo(p), 0, 0, 0);
             boolean tiny = cell < 70;
@@ -212,13 +215,32 @@ public class QuotaWidget extends AppWidgetProvider {
     }
 
     static RemoteViews render(Context c, Store s, int widget, int width, int height) {
-        String fixed = Prefs.fixed(c, widget);
+        List<String> custom = Prefs.widgetProviders(c, widget);
         boolean left = Prefs.left(c, widget);
         float scale = c.getResources().getConfiguration().fontScale;
-        boolean single = WidgetPlan.rows(width, height, scale, fixed) == 1;
         boolean large = WidgetPlan.large(height, scale);
-        if (WidgetPlan.strip(width, height)) return strip(c, s, widget, width, height, fixed, single, left);
+        boolean empty = s.summary == null || s.summary.pools.isEmpty();
+        List<Quota.Pool> selected = empty ? List.of() : pools(s, custom);
+        boolean missing = empty || (!custom.isEmpty() && selected.isEmpty());
+        if (WidgetPlan.strip(width, height)) {
+            if (missing) {
+                RemoteViews stripRoot = new RemoteViews(c.getPackageName(), R.layout.strip);
+                stripRoot.setOnClickPendingIntent(R.id.widget, open(c, ""));
+                stripRoot.removeAllViews(R.id.rows);
+                placeholder(c, stripRoot, s, widget, empty);
+                return stripRoot;
+            }
+            int count = Math.min(WidgetPlan.rows(width, height, scale, custom), selected.size());
+            return strip(c, s, widget, width, height, selected.subList(0, count), count == 1, left);
+        }
         RemoteViews root = new RemoteViews(c.getPackageName(), R.layout.widget);
+        if (missing) {
+            root.setViewVisibility(R.id.refresh, View.GONE);
+            placeholder(c, root, s, widget, empty);
+            return root;
+        }
+        int count = Math.min(WidgetPlan.rows(width, height, scale, custom), selected.size());
+        boolean single = count == 1;
         boolean dense = width < 225 * Math.max(1, scale) || height < 125 * Math.max(1, scale);
         boolean compact = single ? width < 139 * Math.max(1, scale) : width < 220;
         int side = Math.round((compact ? 5 : 12) * c.getResources().getDisplayMetrics().density);
@@ -237,12 +259,7 @@ public class QuotaWidget extends AppWidgetProvider {
         root.setOnClickPendingIntent(R.id.widget, open(c, ""));
         root.setViewVisibility(R.id.refresh, s.session == null ? View.GONE : View.VISIBLE);
         root.setOnClickPendingIntent(R.id.refresh, sync(c));
-        boolean empty = s.summary == null || s.summary.pools.isEmpty();
-        Quota.Pool target = empty ? null : fixed.isEmpty() ? s.summary.pools.get(0) : s.summary.pool(fixed);
-        if (target == null) {
-            placeholder(c, root, s, widget, empty);
-            return root;
-        }
+        Quota.Pool target = selected.get(0);
         String mode = Prefs.mode(left);
         boolean inlineMode = single || width >= 270;
         if (single) root.setOnClickPendingIntent(R.id.widget, open(c, target.id));
@@ -253,9 +270,8 @@ public class QuotaWidget extends AppWidgetProvider {
                 root.setTextViewText(R.id.oldest, "最早 " + Quota.when(s.summary.oldest()));
         }
         long now = System.currentTimeMillis();
-        int count = single ? 1 : Math.min(3, s.summary.pools.size());
         for (int i = 0; i < count; i++) {
-            Quota.Pool p = single ? target : s.summary.pools.get(i);
+            Quota.Pool p = selected.get(i);
             RemoteViews row = new RemoteViews(c.getPackageName(), single ? R.layout.single : R.layout.row);
             String state = p.widgetState(now);
             row.setTextViewCompoundDrawables(R.id.name, logo(p), 0, 0, 0);

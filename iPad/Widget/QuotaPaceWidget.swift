@@ -3,10 +3,11 @@ import WidgetKit
 import AppIntents
 
 enum SourceChoice: String, AppEnum {
-    case automatic, claude, codex, gemini
+    case automatic, claude, codex, gemini, opencodeGo = "opencode-go"
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "供应商"
     static var caseDisplayRepresentations: [SourceChoice: DisplayRepresentation] = [
-        .automatic: "按服务顺序（小号显示第一家）", .claude: "Claude", .codex: "Codex", .gemini: "Gemini"
+        .automatic: "自动 / 留空", .claude: "Claude", .codex: "Codex", .gemini: "Gemini",
+        .opencodeGo: "OpenCode Go",
     ]
     var provider: Provider? { Provider(rawValue: rawValue) }
 }
@@ -20,9 +21,21 @@ enum ViewChoice: String, AppEnum {
 
 struct QuotaConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "每周额度"
-    static var description = IntentDescription("按服务顺序显示，或固定一家供应商。")
-    @Parameter(title: "供应商", default: .automatic) var source: SourceChoice
+    static var description = IntentDescription("按顺序最多显示三家供应商；三个槽位都选自动时按服务顺序显示。")
+    // Keep `source` as the first slot so existing widget configurations retain their choice.
+    @Parameter(title: "第 1 家", default: .automatic) var source: SourceChoice
+    @Parameter(title: "第 2 家", default: .automatic) var second: SourceChoice
+    @Parameter(title: "第 3 家", default: .automatic) var third: SourceChoice
     @Parameter(title: "视角", default: .used) var perspective: ViewChoice
+
+    var providers: [Provider] {
+        var selected = [Provider]()
+        for choice in [source, second, third] {
+            guard let provider = choice.provider, !selected.contains(provider) else { continue }
+            selected.append(provider)
+        }
+        return Array(selected.prefix(3))
+    }
 }
 
 struct QuotaEntry: TimelineEntry {
@@ -72,14 +85,16 @@ struct QuotaWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: QuotaEntry
     private var mode: Mode { entry.configuration.perspective.mode }
-    private var fixed: Provider? { entry.configuration.source.provider }
-    private var pools: [Pool] { entry.snapshot?.summary.displayPools(fixed: fixed) ?? [] }
+    private var selected: [Provider] { entry.configuration.providers }
+    private var pools: [Pool] { entry.snapshot?.summary.displayPools(selected: selected) ?? [] }
     private var offline: Bool { entry.snapshot?.offline == true }
 
     var body: some View {
         Group {
             if family == .systemSmall {
-                if let pool = pools.first {
+                if pools.count > 1 {
+                    compactSmall
+                } else if let pool = pools.first {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 3) {
                             BrandTitle(compact: true)
@@ -111,6 +126,49 @@ struct QuotaWidgetView: View {
         .privacySensitive()
     }
 
+    // Small widgets with two or three providers drop pace, reset and reading time so every
+    // selected row remains legible. ViewThatFits keeps fewer rows at large text sizes.
+    private var compactSmall: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 3) {
+                BrandTitle(compact: true)
+                if offline { Image(systemName: "icloud.slash").foregroundStyle(.orange).accessibilityLabel("离线") }
+                Spacer(minLength: 0)
+            }
+            ViewThatFits(in: .vertical) {
+                compactRows(Array(pools.prefix(3)))
+                compactRows(Array(pools.prefix(2)))
+                compactRows(Array(pools.prefix(1)))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(Route.overview.url)
+    }
+
+    private func compactRows(_ rows: [Pool]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(rows) { pool in
+                Link(destination: Route.pool(pool.id).url) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 3) {
+                            Image(pool.id.asset).renderingMode(pool.id == .codex ? .template : .original)
+                                .resizable().scaledToFit().foregroundStyle(.primary)
+                                .frame(width: 11, height: 11).accessibilityHidden(true)
+                            Text(pool.id.title).font(.caption2.weight(.semibold))
+                                .lineLimit(1).minimumScaleFactor(0.55)
+                            Spacer(minLength: 2)
+                            Text(verbatim: "\(mode.rawValue) \(mode.percent(pool.usedPct, estimated: pool.isEstimated))")
+                                .font(.caption2.weight(.semibold)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.65)
+                        }
+                        UsageBar(used: pool.usedPct, expected: pool.expectedUsedPct, thickness: 3)
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
     private var header: some View {
         HStack(spacing: 2) {
             Link(destination: Route.overview.url) {
@@ -136,7 +194,7 @@ struct QuotaWidgetView: View {
         VStack(spacing: 5) {
             if let notice = entry.syncNotice { Text(notice) }
             else if !entry.connected { Text("连接服务器") }
-            else if fixed != nil && entry.snapshot != nil { Text("请长按重新选择供应商") }
+            else if !selected.isEmpty && entry.snapshot != nil { Text("请长按重新选择供应商") }
             else { Text("暂无读数，轻点查看") }
         }.font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
     }

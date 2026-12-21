@@ -55,7 +55,7 @@ public class BrandTest {
     }
 
     @Test public void monitorShipsProviderArtworkAndContrastingDayNightTracks() throws Exception {
-        for (String icon : new String[]{"brand", "claude", "codex", "gemini"}) {
+        for (String icon : new String[]{"brand", "claude", "codex", "gemini", "opencode"}) {
             File file = new File("src/main/res/drawable-nodpi/" + icon + ".png");
             assertTrue(icon, file.isFile());
             try (java.io.DataInputStream png = new java.io.DataInputStream(new java.io.FileInputStream(file))) {

@@ -19,6 +19,7 @@ import android.widget.RemoteViews;
 import android.widget.TextView;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.List;
 
 /** Runs only on a disposable emulator using synthetic responses. */
 public final class Checks extends Instrumentation {
@@ -120,6 +121,25 @@ public final class Checks extends Instrumentation {
             }
         });
         check(installed.isEmpty(), "unlisted provider");
+        runOnMainSync(() -> {
+            Prefs.setWidgetProviders(c, 140, List.of("claude", "gemini"));
+            check(Prefs.widgetProviders(c, 140).equals(List.of("claude", "gemini")), "custom widget selection");
+            View two = QuotaWidget.render(c, state, 140, 250, 110).apply(c, new FrameLayout(c));
+            check(((ViewGroup) two.findViewById(R.id.rows)).getChildCount() == 2, "custom two-provider widget");
+            String content = text(two);
+            check(content.contains("Claude") && content.contains("Gemini") && !content.contains("Codex"),
+                    "custom providers replace service order");
+            View small = QuotaWidget.render(c, state, 140, 150, 155).apply(c, new FrameLayout(c));
+            check(((ViewGroup) small.findViewById(R.id.rows)).getChildCount() == 1
+                    && text(small).contains("Claude") && !text(small).contains("Gemini"),
+                    "small custom widget keeps the first selected provider");
+            Prefs.prefs(c).edit().remove("providers140").putString("fixed140", "gemini").apply();
+            check(Prefs.widgetProviders(c, 140).equals(List.of("gemini")), "legacy fixed provider migrates");
+            Prefs.setWidgetProviders(c, 140, List.of());
+            check(Prefs.widgetProviders(c, 140).isEmpty() && !Prefs.prefs(c).contains("fixed140"),
+                    "auto mode clears fixed and custom choices");
+            Prefs.prefs(c).edit().remove("providers140").remove("fixed140").apply();
+        });
     }
 
 

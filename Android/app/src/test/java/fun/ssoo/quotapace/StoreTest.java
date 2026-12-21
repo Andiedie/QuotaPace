@@ -314,6 +314,11 @@ public class StoreTest {
         w.rawUsedPct = 12d;
         w.usedPct = 15d;
         assertEquals("未返回重置时间，暂时无法计算配速", w.notice(a));
+        var month = Quota.JSON.fromJson("""
+                {"windows":[{"period":"month","rawUsedPct":0,"usedPct":0,"resetAt":null}]}
+                """, Store.Account.class).windows.get(0);
+        assertEquals("月额度", month.name());
+        assertEquals("尚未使用", month.notice(a));
     }
 
     @Test public void cachedFailureIsDatedOnlyWhenTheMeasurementIsKnown() {
@@ -447,6 +452,18 @@ public class StoreTest {
         assertEquals(2, s.forecast.events.size());
         assertFalse(Quota.JSON.toJson(s).contains("2026-12-12T12:00:00Z"));
         assertFalse(Quota.JSON.toJson(s).contains("opaque-A"));
+    }
+
+    @Test public void providerHeaderSumsKnownWeeklyMultipliers() {
+        var d = Quota.JSON.fromJson("""
+            {"accounts":[{"label":"A","windows":[{"period":"7d","weight":20}]},
+                         {"label":"B","windows":[{"period":"5h","weight":1},{"period":"7d","weight":10}]}]}
+            """, Store.Detail.class);
+        assertEquals("30×", d.totalRateLabel());
+        d.accounts.get(1).windows.get(1).weight = null;
+        assertEquals("", d.totalRateLabel());
+        d.accounts = java.util.Collections.emptyList();
+        assertEquals("", d.totalRateLabel());
     }
 
     @Test public void onlyAnAbsentFableSeriesFallsBackToNextReset() {

@@ -21,7 +21,8 @@ button.pool:active,.entry summary:active {background:var(--wash)}
 .name {font-size:18px;font-weight:650;letter-spacing:-.5px}
 .logo {width:24px;height:24px;object-fit:contain;flex:none}
 .dark .codex {filter:invert(1)}
-.read,.count,.meta,.labels,.hint,.event,.empty,.pace {font-size:13px;color:var(--sub);font-weight:400;letter-spacing:normal}
+.read,.count,.weight,.meta,.labels,.hint,.event,.empty,.pace {font-size:13px;color:var(--sub);font-weight:400;letter-spacing:normal}
+.weight {white-space:nowrap}
 .warning {display:block;overflow-wrap:anywhere;color:var(--warn);font-size:13px;margin-top:5px}
 .quota {white-space:nowrap}
 .quota small,.usable {color:var(--sub);font-size:13px;font-weight:400;letter-spacing:normal}

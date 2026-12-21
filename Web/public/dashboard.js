@@ -182,9 +182,24 @@ function weekly(p, title) {
   return el(tag,'weekly',el(tag,'line',title,quota(p)),track(p.usedPct,p.expectedUsedPct),
     span('meta',pace(p.paceUsedPp),reading(p,retained),upcoming(p)));
 }
+// Sum every displayed account's weekly multiplier; omit it if any is unknown.
+function totalMultiplier(accounts) {
+  const weights = accounts.map(a => a.windows.find(w => w.period === '7d')?.weight);
+  if (!weights.length || !weights.every(w => known(w) && w > 0)) return null;
+  const total = weights.reduce((n,w) => n + w,0);
+  if (!known(total) || total <= 0) return null;
+  return `${Number(total.toFixed(2))}×`;
+}
+function accountSummary(accounts, counts) {
+  if (!counts) return [];
+  const nodes = [span('count', `${accounts.length} 个账号`)];
+  const total = totalMultiplier(accounts);
+  if (total) nodes.push(span('weight', `合计 ${total}`));
+  return nodes;
+}
 function pool(p, d, select, view, counts, funds) {
   const name = span('name',span('provider',logo(p.id),p.label,d ? span('chev') : null));
-  if (d && counts) name.append(span('count', `${d.accounts.length} 个账号`));
+  if (d) name.append(...accountSummary(d.accounts, counts));
   const node = el(d ? 'button' : 'div', 'pool',weekly(p,name));
   node.dataset.provider = p.id;
   const note = weeklyNote(p);
@@ -437,7 +452,7 @@ const inset = new ResizeObserver(() => {
   stage.style.setProperty('--header-inset',(pin ? height + 6 : 0) + 'px');
   if (document.activeElement?.matches('.entry summary')) revealSummary(document.activeElement);
 });
-function showAccounts(d,p,view,preserve,funds,events) {
+function showAccounts(d,p,view,preserve,funds,events,counts) {
   const target = $('accounts');
   target.hidden = !d || view === 'forecast';
   const previous = target.dataset.provider;
@@ -454,6 +469,7 @@ function showAccounts(d,p,view,preserve,funds,events) {
   target.replaceChildren();
   if (target.hidden) return;
   const title = el('h2','name',span('provider',logo(d.id),d.label));
+  title.append(...accountSummary(d.accounts, counts));
   const header = el('div','provider-head',weekly(p,title));
   if (hasFable(d)) header.append(fableMeter(d));
   if (funds?.balance || funds?.count) header.append(walletLine(funds));
@@ -539,7 +555,8 @@ export function dashboard(data, mode, lastSync, counts) {
     $('pools').replaceChildren(...pools.map(p =>
       pool(p,data.details[p.id],select,view,counts,p.id === 'codex' ? funds : null)));
     const d = data.details[selected];
-    showAccounts(d,pools.find(p => p.id === selected),view,preserve,selected === 'codex' ? funds : null,data.forecast.events);
+    showAccounts(d,pools.find(p => p.id === selected),view,preserve,
+      selected === 'codex' ? funds : null,data.forecast.events,counts);
     timeline(data,select,calendar || !d);
     if (!preserve) stage.scrollTop = 0;
     if ($('pools').offsetHeight) overview.scrollTop = overviewOffset;

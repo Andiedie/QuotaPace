@@ -1,9 +1,17 @@
 import Foundation
 
 enum Provider: String, Codable, CaseIterable, Identifiable {
-    case claude, codex, gemini
+    case claude, codex, gemini, opencodeGo = "opencode-go"
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .claude: return "Claude"
+        case .codex: return "Codex"
+        case .gemini: return "Gemini"
+        case .opencodeGo: return "OpenCode Go"
+        }
+    }
+    var asset: String { self == .opencodeGo ? "opencode" : rawValue }
 }
 
 enum Wire {
@@ -160,9 +168,15 @@ extension Pool {
 extension Summary {
     var earliest: Date? { pools.compactMap(\.observedAt).min() }
 
+    func displayPools(selected: [Provider]) -> [Pool] {
+        var unique = [Provider]()
+        for provider in selected where !unique.contains(provider) { unique.append(provider) }
+        guard !unique.isEmpty else { return Array(pools.prefix(3)) }
+        return Array(unique.compactMap { provider in pools.first { $0.id == provider } }.prefix(3))
+    }
+
     func displayPools(fixed: Provider?) -> [Pool] {
-        if let fixed { return pools.filter { $0.id == fixed } }
-        return Array(pools.prefix(3))
+        displayPools(selected: fixed.map { [$0] } ?? [])
     }
 
     static let widgetRefreshInterval: TimeInterval = 30 * 60

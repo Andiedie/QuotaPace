@@ -5,13 +5,21 @@ final class WidgetPlan {
         return width < 100 || height < 96;
     }
 
-    static int rows(int width, int height, float scale, String fixed) {
-        if (!fixed.isEmpty()) return 1;
+    static int capacity(int width, int height, float scale) {
         float factor = Math.max(1, scale);
-        // The compact layout uses a smaller text style at ordinary and medium font sizes.
-        // Reserve extra space for accessibility sizes instead of dropping two providers early.
         if (strip(width, height)) return width >= 222 ? 3 : 1;
         return width >= Math.max(176, 156 * factor) ? 3 : 1;
+    }
+
+    static int rows(int width, int height, float scale, java.util.List<String> selected) {
+        int capacity = capacity(width, height, scale);
+        return selected.isEmpty() ? capacity : Math.min(capacity, selected.size());
+    }
+
+    // Preserve the single-provider compatibility form used by older callers and checks.
+    static int rows(int width, int height, float scale, String fixed) {
+        return rows(width, height, scale,
+                fixed == null || fixed.isEmpty() ? java.util.List.of() : java.util.List.of(fixed));
     }
 
     static boolean large(int height, float scale) { return height >= 245 * Math.max(1, scale); }

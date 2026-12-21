@@ -1,10 +1,10 @@
 # QuotaPace · iPadOS
 
-1.1.1（构建 9）使用 SwiftUI、WidgetKit 和 App Intents，最低支持 iPadOS 17。打开 `QuotaPace.xcodeproj`，选择共享方案 `QuotaPace`。工程不依赖第三方包。
+1.1.2（构建 10）使用 SwiftUI、WidgetKit 和 App Intents，最低支持 iPadOS 17。打开 `QuotaPace.xcodeproj`，选择共享方案 `QuotaPace`。工程不依赖第三方包。
 
 ## 安装与签名
 
-也可以在 [发布页](https://github.com/Andiedie/QuotaPace/releases) 查找对应版本的 `QuotaPace-iPad-SideStore-1.1.1.ipa`（SideStore 导入包，临时签名），由 SideStore 使用个人团队重新签名。下面的步骤说明从源码在 Xcode 中构建和签名。
+也可以在 [发布页](https://github.com/Andiedie/QuotaPace/releases) 查找对应版本的 `QuotaPace-iPad-SideStore-1.1.2.ipa`（SideStore 导入包，临时签名），由 SideStore 使用个人团队重新签名。下面的步骤说明从源码在 Xcode 中构建和签名。
 
 1. 在 Xcode 中为 `QuotaPace` 和 `QuotaPaceWidget` 选择同一开发团队。工程没有写入团队标识。应用标识为 `fun.ssoo.quotapace`，扩展标识为 `fun.ssoo.quotapace.widget`。
 2. 在两个目标的 Signing & Capabilities 中核对 App Groups 和 Keychain Sharing。两者使用相同的 `Shared/QuotaPace.entitlements`，共享容器为 `group.fun.ssoo.quotapace`，钥匙串访问组为 `$(AppIdentifierPrefix)fun.ssoo.quotapace.shared`。描述文件需要覆盖对应权限。如自行更换标识，请同时修改两个 Info.plist 的 `SharedKeychainGroup`、共享权限文件和 `Shared/Storage.swift` 的容器标识。
@@ -17,7 +17,7 @@
 - 使用服务器启动时读取的共享 Token，同一个 Token 可供多台设备连接。应用会去掉首尾空白，保留大小写和连字符。去掉首尾空白后，Token 必须由 1 至 256 个可见 ASCII 字符组成，不能含空格。
 - 应用向 `POST /v1/pair` 提交 JSON 字段 `token` 和 `device`，自动将 `device` 设为 `iPad`。服务器返回 `token`、`serviceId`、`scopes` 和 `deviceId`。其中 `token` 是可单独撤销的设备凭证，后续同步由应用和小组件使用该凭证完成。
 
-首次同步后长按主屏幕，选择「编辑」→「添加小组件」，搜索 QuotaPace。长按组件可以单独选择视角和供应商。小号默认使用服务排序第一项。中号、大号的供应商行可打开详情，右上角按钮可同步。系统决定实际刷新时刻。
+首次同步后长按主屏幕，选择「编辑」→「添加小组件」，搜索 QuotaPace。长按组件可以单独选择视角，并在三个有序槽位中选择最多三家供应商；槽位留空即跳过，重复的供应商只显示一次，三个槽位都留空时按服务顺序显示最多三家。小号显示两家或三家时改用紧凑的三行布局，按优先顺序只保留图标、名称、百分比和进度条，系统字号或实际空间不足时减少行数；只显示一家时保留完整明细。中号、大号的供应商行可打开详情，右上角按钮可同步。系统决定实际刷新时刻。
 
 ## 概览与详情
 

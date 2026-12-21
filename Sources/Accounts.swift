@@ -205,7 +205,7 @@ struct Account: Codable {
     let f = family(provider)
     let key = f == "gemini" ? "gemini/" + window : window
     let standard = multiplier(f, plan, key)
-    let estimate = weight != standard || (f == "gemini" && plan == "pro")
+    let estimate = weight != standard
     let number = String(weight)
     let formatted = number.hasSuffix(".0") ? String(number.dropLast(2)) : number
     return (estimate ? "≈" : "") + formatted + "×"
@@ -331,6 +331,18 @@ struct Group: Codable {
     guard !accounts.isEmpty else { return "—" }
     guard accounts.allSatisfy({ $0.measuredAt != nil }) else { return "缺少实测时间" }
     return age(oldest)
+  }
+  var totalRateLabel: String? {
+    guard !accounts.isEmpty else { return nil }
+    var total = 0.0
+    for a in accounts {
+      guard let weight = a.windows["7d"]?.weight, weight.isFinite, weight > 0 else { return nil }
+      total += weight
+    }
+    let rounded = (total * 100).rounded() / 100
+    var number = String(rounded)
+    if number.hasSuffix(".0") { number.removeLast(2) }
+    return number + "×"
   }
   var hasFable: Bool { provider == "claude" && accounts.contains { $0.windows["fable/7d"] != nil } }
   // Use the full provider order, even for a subset of resets or tickets sorted by expiry.

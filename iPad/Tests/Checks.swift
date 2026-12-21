@@ -144,7 +144,10 @@ struct Checks {
         precondition(offline.windows[0].notice(in: offline) == nil)
         let empty = try variant(#""failed":true,"#, #""estimated":false"#)
         precondition(empty.notice(at: now)?.contains("沿用") == false)
-        print("PASS scoped window states, timed and unused 5h, legacy, cache and failed readings")
+        let month = try Wire.decode(Details.Window.self, Data(#"{"period":"month","usedPct":0,"rawUsedPct":0,"estimated":false,"resetAt":null,"status":"unused"}"#.utf8))
+        let zeroAccount = try variant("", zero)
+        precondition(month.title == "月额度" && month.notice(in: zeroAccount) == "尚未使用")
+        print("PASS scoped window states, timed and unused 5h/month, legacy, cache and failed readings")
     }
 
     private static func checkWallet(at now: Date) throws {
@@ -430,8 +433,23 @@ struct Checks {
         precondition(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("summary.json").path))
         print("PASS long account email, label fallback and memory-only detail")
         print("PASS cap-adjusted account marker and usable Fable")
-        precondition(summary.displayPools(fixed: .codex).isEmpty)
-        precondition(summary.displayPools(fixed: nil).first?.id == .claude)
+        let curated = #"{"schemaVersion":1,"revision":"a","generatedAt":"2026-01-01T10:00:00Z","pools":[{"id":"claude","label":"Claude","period":"7d","usedPct":72,"status":"ok"},{"id":"codex","label":"Codex","period":"7d","usedPct":28,"status":"ok"},{"id":"gemini","label":"Gemini","period":"7d","usedPct":18,"status":"ok"},{"id":"opencode-go","label":"OpenCode Go","period":"7d","usedPct":12,"status":"ok"}]}"#
+        let all = try Wire.decode(Summary.self, Data(curated.utf8))
+        precondition(all.pools.map(\.id) == [.claude, .codex, .gemini, .opencodeGo])
+        precondition(all.displayPools(selected: []).map(\.id) == [.claude, .codex, .gemini])
+        precondition(all.displayPools(selected: [.opencodeGo, .claude]).map(\.id) == [.opencodeGo, .claude])
+        precondition(all.displayPools(selected: [.opencodeGo, .opencodeGo, .gemini, .codex]).map(\.id)
+                     == [.opencodeGo, .gemini, .codex])
+        precondition(all.displayPools(fixed: .codex).map(\.id) == [.codex])
+        let rated = try Wire.decode(
+            Details.self,
+            Data(#"{"id":"claude","label":"Claude","accounts":[{"label":"A","plan":"max","windows":[{"period":"7d","weight":20,"estimated":false}]},{"label":"B","plan":"max","windows":[{"period":"7d","weight":10,"estimated":false}]}]}"#.utf8))
+        precondition(rated.totalRateLabel == "30×")
+        let unrated = try Wire.decode(
+            Details.self,
+            Data(#"{"id":"claude","label":"Claude","accounts":[{"label":"A","plan":"max","windows":[{"period":"7d","weight":20,"estimated":false}]},{"label":"B","plan":"max","windows":[{"period":"7d","estimated":false}]}]}"#.utf8))
+        precondition(unrated.totalRateLabel == nil)
+        precondition(Mode.used.percent(all.pools.first { $0.id == .opencodeGo }?.usedPct) == "12%")
         precondition(summary.earliest == p.observedAt)
         let transitions = summary.transitions(from: now)
         precondition(transitions == Array(Set(transitions)).sorted())
@@ -586,6 +604,9 @@ struct Checks {
         precondition(probe["action"] as? String == "test" && (probe["source"] as? [String: Any])?["key"] as? String == "synthetic")
         source.providers = [.gemini]
         precondition((try? payload(.source(source, clearKey: true))) == nil)
+        source.providers = [.opencodeGo]
+        let opencodeSource = try payload(.source(source, clearKey: true))
+        precondition((opencodeSource["source"] as? [String: Any])?["providers"] as? [String] == ["opencode-go"])
         source.providers = [.claude]
         source.prefix = "/test/"
         precondition((try? payload(.source(source, clearKey: true))) == nil)

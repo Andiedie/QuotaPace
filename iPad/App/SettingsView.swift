@@ -390,7 +390,7 @@ private struct SourceEditor: View {
             }.textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled().settingsCard()
             Text("供应商").font(.subheadline.bold()).foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 130))], alignment: .leading) {
-                ForEach([Provider.claude, .codex]) { provider in
+                ForEach([Provider.claude, .codex, .opencodeGo]) { provider in
                     Toggle(isOn: Binding(get: { source.providers.contains(provider) }, set: { on in
                         source.providers.removeAll { $0 == provider }
                         if on { source.providers.append(provider) }

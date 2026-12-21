@@ -307,7 +307,10 @@ final class QuotaPanel: NSViewController {
         label.frame.size.width = nameWidth + 2
         arrow(row, 54 + nameWidth, pos + 8)
         var items = prefs.server == nil ? [source(g)] : []
-        if prefs.showCount { items.append("\(g.accounts.count) 个账号") }
+        if prefs.showCount {
+          items.append("\(g.accounts.count) 个账号")
+          if let total = g.totalRateLabel { items.append("合计 " + total) }
+        }
         let info = items.joined(separator: " · ")
         let left = 71 + nameWidth
         content.text(

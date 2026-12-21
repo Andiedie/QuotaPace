@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="14dp" android:height="14dp">
+        <bitmap android:src="@drawable/opencode" android:gravity="fill" />
+    </item>
+</layer-list>

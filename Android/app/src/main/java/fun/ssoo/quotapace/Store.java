@@ -60,6 +60,19 @@ final class Store {
             return "实际可用 " + java.math.BigDecimal.valueOf(usableFablePct)
                     .setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
         }
+
+        String totalRateLabel() {
+            if (accounts == null || accounts.isEmpty()) return "";
+            double total = 0;
+            for (Account a : accounts) {
+                Window w = a.week();
+                if (w == null || w.weight == null || !Double.isFinite(w.weight) || w.weight <= 0) return "";
+                total += w.weight;
+            }
+            if (total <= 0) return "";
+            return java.math.BigDecimal.valueOf(Math.round(total * 100)).movePointLeft(2)
+                    .stripTrailingZeros().toPlainString() + "×";
+        }
     }
     static final class Account {
         String label, remark, email, plan, observedAt, accountKey;
@@ -109,18 +122,22 @@ final class Store {
             if (isEstimate()) return "重置后还没有新读数，暂按满额估算";
             if (usedPct == null || "missing".equals(status)) return "暂未获取用量，请稍后再看";
             if (Quota.time(resetAt) > 0) return "";
-            if ("5h".equals(period) && rawUsedPct != null && rawUsedPct == 0 && usedPct == 0) {
+            if (rawUsedPct != null && rawUsedPct == 0 && usedPct == 0) {
                 // Older services omit status. Never infer inactivity from a cached or failed zero.
                 boolean valid = !account.failed && !account.cached && (status == null || "unused".equals(status));
-                return valid && resetAt == null ? "尚未使用" : "";
+                return valid ? "尚未使用" : "";
             }
             return "未返回重置时间，暂时无法计算配速";
         }
 
         String name() {
-            if ("5h".equals(period)) return "5 小时";
-            if ("fable/7d".equals(period)) return "Fable 周";
-            return "7 天";
+            if (period == null) return "7 天";
+            return switch (period) {
+                case "5h" -> "5 小时";
+                case "fable/7d" -> "Fable 周";
+                case "month" -> "月额度";
+                default -> "7 天";
+            };
         }
     }
 

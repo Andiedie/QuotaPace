@@ -171,7 +171,7 @@ struct Details: Decodable {
             if status == "missing" || (usedPct == nil && rawUsedPct == nil) { return message ?? "暂未获取用量，请稍后再看" }
             if let message { return message }
             guard resetAt == nil else { return nil }
-            if period == "5h", rawUsedPct == 0 {
+            if rawUsedPct == 0 && (usedPct ?? 0) == 0 {
                 guard !account.usesPreviousReading, status == nil || status == "unused" || status == "ok" else { return nil }
                 return "尚未使用"
             }
@@ -183,6 +183,7 @@ struct Details: Decodable {
             case "5h": return "5h"
             case "7d": return "7d"
             case "fable/7d": return "Fable 7d"
+            case "month": return "月额度"
             default: return period
             }
         }
@@ -282,4 +283,20 @@ struct Details: Decodable {
     let usableFablePct: Double?
     var issues: [ReadingIssue]?
     var reason: String?
+}
+
+extension Details {
+    var totalRateLabel: String? {
+        guard !accounts.isEmpty else { return nil }
+        var total = 0.0
+        for account in accounts {
+            guard let weight = account.windows.first(where: { $0.period == "7d" })?.weight,
+                  weight.isFinite, weight > 0 else { return nil }
+            total += weight
+        }
+        let rounded = (total * 100).rounded() / 100
+        var number = String(rounded)
+        if number.hasSuffix(".0") { number.removeLast(2) }
+        return number + "×"
+    }
 }

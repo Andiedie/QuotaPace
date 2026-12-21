@@ -7,9 +7,9 @@ android {
         applicationId 'fun.ssoo.quotapace'
         minSdk 26
         targetSdk 35
-        versionCode 11
+        versionCode 12
         testInstrumentationRunner 'fun.ssoo.quotapace.Checks'
-        versionName '1.1.1'
+        versionName '1.1.2'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -412,7 +412,7 @@ final class SettingsPanel {
         a.note(a.body, "供应商");
         LinearLayout options = a.box(a.body, !a.narrow());
         Map<String, CheckBox> choices = new LinkedHashMap<>();
-        for (String id : new String[]{"claude", "codex"}) {
+        for (String id : new String[]{"claude", "codex", "opencode-go"}) {
             LinearLayout option = a.box(options, true);
             if (!a.narrow()) a.stretch(option);
             a.logo(option, id, 17);
