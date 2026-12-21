@@ -89,7 +89,7 @@ func multiplier(_ f: String, _ plan: String, _ key: String, _ rules: JSON = [:])
   if let x = row[key] ?? row["*"] { return num(x).flatMap { $0 > 0 ? $0 : nil } }
   switch f {
   case "opencode-go": return 1
-  case "codex": return ["plus": 1.0, "pro-100": 10, "pro-200": 20, "pro-500": 50][plan]
+  case "codex": return ["plus": 1.0, "team": 1.0, "pro-100": 10, "pro-200": 20, "pro-500": 50][plan]
   case "claude":
     if key == "fable/7d" { return ["max": 2.5, "ultra": 5][plan] }
     return ["pro": 1.0, "max": 5, "ultra": 10, "team-premium": 6.25][plan]

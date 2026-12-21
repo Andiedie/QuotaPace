@@ -2,6 +2,7 @@
 
 ## QuotaPace 1.8.2
 
+- Web、macOS 1.8.2（构建 27）和服务端：Codex 的 ChatGPT Team 套餐（Magpie 原始值 `team`）按与 Plus 相同的 `1×` 计算，服务端汇总、Web `Team · 1×` 和 macOS 本地来源都已识别；未识别的套餐仍不推算倍率。Web 界面缓存更新为 `quotapace-ui-24`。
 - Android 1.1.3（构建 13）和 iPad 1.1.3（构建 11）：补齐 Fable 有效额度的账号明细，进度条、百分比、匀速线、配速和重置显示统一按有效容量计算；去掉名义上限、紫线和「实际可用」说明，保留 Fable 倍率与其他窗口原有刻度。旧服务器仍回退原有字段。
 
 ## QuotaPace 1.8.1

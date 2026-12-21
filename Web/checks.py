@@ -1047,6 +1047,28 @@ def check_narrow(page, store, engine, out):
     page.set_viewport_size(size)
 
 
+def check_team_plan(page, store):
+    data = sample()
+    data["codex"]["accounts"][0]["plan"] = "team"
+    for key in ("7d", "5h"):
+        data["codex"]["accounts"][0]["windows"][key]["weight"] = 1
+    save(store.snapshot, data)
+    page.get_by_role("button", name="设置", exact=True).click()
+    page.locator('[data-tab="device"]').click()
+    counts = page.get_by_label("显示账号数")
+    if not counts.is_checked():
+        counts.check()
+    page.get_by_role("button", name="关闭设置").click()
+    with page.expect_response(lambda res: res.url.endswith("/web/data")):
+        page.locator("#refresh").click()
+    expect(page.locator('.pool[data-provider="codex"] .weight')).to_have_text("合计 21×")
+    page.locator('.pool[data-provider="codex"]').click()
+    expect(page.locator(".entry .tier").first).to_have_text("Team · 1×")
+    if page.locator("#back").is_visible():
+        page.locator("#back").click()
+    save(store.snapshot, sample())
+
+
 def check_permissions(page, store):
     # The same-origin check is independent of both login and the management scope.
     grant = store.devices()[0]["id"]
@@ -1453,6 +1475,7 @@ def check(engine, url, store, out, cert, secret):
         check_older_claude(page, store)
         check_return(page)
         check_narrow(page, store, engine.name, out)
+        check_team_plan(page, store)
         check_permissions(page, store)
         check_issues(page, store, out, capture, set_perspective)
         check_measurements(page, store)
@@ -1503,7 +1526,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-23"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-24"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

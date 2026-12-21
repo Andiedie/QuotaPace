@@ -2,7 +2,18 @@ import json
 import math
 import unittest
 
-from quota import account_id, agy_windows, cards, display_remark, iso, pool, timepoint, window
+from quota import (
+    account_id,
+    agy_windows,
+    cards,
+    display_remark,
+    iso,
+    plan_name,
+    pool,
+    timepoint,
+    weight,
+    window,
+)
 
 N = 1800000000
 
@@ -85,6 +96,28 @@ class TestSources(unittest.TestCase):
         self.assertIsNone(a["5h"]["used"])
         limits[uid]["enabled"] = False
         self.assertEqual(cards("claude", [r], limits, rules), [])
+
+    def test_codex_team_plan_uses_plus_rate(self):
+        self.assertEqual(plan_name("codex", "ChatGPT Team"), "team")
+        self.assertEqual(weight("codex", "team", "7d"), 1)
+        self.assertEqual(weight("codex", "team", "5h"), 1)
+        self.assertIsNone(weight("codex", "unrecognized", "7d"))
+        who = "team@example.invalid"
+        uid = account_id("codex", who)
+        row = {
+            "provider": "codex",
+            "user": who,
+            "plan": "ChatGPT Team",
+            "readAt": iso(N),
+            "windows": [
+                {"name": "5 hours", "used": 20, "resetsAt": iso(N + 1800)},
+                {"name": "7 days", "used": 40, "resetsAt": iso(N + 3600)},
+            ],
+        }
+        item = cards("codex", [row], {uid: {"enabled": True}}, {})[0]
+        self.assertEqual(item["plan"], "team")
+        self.assertEqual(item["windows"]["5h"]["weight"], 1)
+        self.assertEqual(item["windows"]["7d"]["weight"], 1)
 
     def test_opencode_go_provider_card_uses_single_enabled_key_and_month_window(self):
         uid = account_id("opencode-go", "9353f53acc")

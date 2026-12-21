@@ -430,13 +430,16 @@ func planCard(_ provider: String, _ raw: String, _ rules: JSON = [:], meta: JSON
   return Account.parse(card, source: "demo", meta: meta, rules: rules)!
 }
 for (raw, value) in [
-  ("plus", "Plus · 1×"), ("prolite", "Pro 100 · 10×"), ("pro", "Pro 200 · 20×"),
-  ("promax", "Pro 500 · 50×"),
+  ("plus", "Plus · 1×"), ("team", "Team · 1×"), ("prolite", "Pro 100 · 10×"),
+  ("pro", "Pro 200 · 20×"), ("promax", "Pro 500 · 50×"),
 ] {
   check(
     planCard("codex", raw, meta: ["all": 60]).planSummary("codex") == value,
     "plan multiplier is independent of account cap")
 }
+check(
+  planCard("codex", "ChatGPT Team").planSummary("codex") == "Team · 1×",
+  "ChatGPT Team shares the Plus rate")
 let premium = planCard("claude", "Team Premium Seat")
 let seatRules: JSON = ["accounts": [premium.id: ["plan": "max", "weights": ["7d": 17]] as JSON]]
 check(

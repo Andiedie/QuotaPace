@@ -1,7 +1,7 @@
 // All percentages, predictions and account permissions originate on the server.
 const $ = id => document.getElementById(id);
 const known = Number.isFinite;
-const plans = {max:'Max', pro:'Pro', ultra:'Ultra', 'team-premium':'Team Premium', 'team-standard':'Team Standard', plus:'Plus', go:'Go', 'go-plus':'Go Plus', 'pro-100':'Pro 100', 'pro-200':'Pro 200', 'pro-500':'Pro 500', 'ultra-5x':'Ultra', 'ultra-20x':'Ultra', unknown:'套餐未知'};
+const plans = {max:'Max', pro:'Pro', ultra:'Ultra', 'team-premium':'Team Premium', 'team-standard':'Team Standard', plus:'Plus', team:'Team', go:'Go', 'go-plus':'Go Plus', 'pro-100':'Pro 100', 'pro-200':'Pro 200', 'pro-500':'Pro 500', 'ultra-5x':'Ultra', 'ultra-20x':'Ultra', unknown:'套餐未知'};
 const periods = {'7d':'7 天','5h':'5 小时','fable/7d':'Fable 周','month':'月额度'};
 let selected = 'claude';
 const expandedByProvider = new Map();

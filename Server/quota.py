@@ -20,7 +20,7 @@ GEMINI_ACCOUNT = "gemini-primary"
 WEIGHTS = {
     "claude": {"pro": 1, "max": 5, "ultra": 10, "team-premium": 6.25},
     "fable": {"max": 2.5, "ultra": 5, "team-premium": 3.125},
-    "codex": {"plus": 1, "pro-100": 10, "pro-200": 20, "pro-500": 50},
+    "codex": {"plus": 1, "team": 1, "pro-100": 10, "pro-200": 20, "pro-500": 50},
     "gemini": {"pro": 1, "ultra": 20, "ultra-5x": 5, "ultra-20x": 20},
 }
 
