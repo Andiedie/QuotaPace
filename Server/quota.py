@@ -8,8 +8,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 WEEK = 604800
-PERIODS = {"5h": 18000, "7d": WEEK, "fable/7d": WEEK}
-LABELS = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}
+MONTH = 30 * 86400
+PERIODS = {"5h": 18000, "7d": WEEK, "fable/7d": WEEK, "month": MONTH}
+LABELS = {
+    "claude": "Claude",
+    "codex": "Codex",
+    "gemini": "Gemini",
+    "opencode-go": "OpenCode Go",
+}
 GEMINI_ACCOUNT = "gemini-primary"
 WEIGHTS = {
     "claude": {"pro": 1, "max": 5, "ultra": 10, "team-premium": 6.25},
@@ -28,8 +34,23 @@ def iso(t):
 def timepoint(value):
     if not isinstance(value, str):
         return None
+    text = value.replace("Z", "+00:00")
+    # Python 3.9 accepts at most microsecond precision; current gateways emit nanoseconds.
+    head, point, fraction = text.partition(".")
+    if point and fraction:
+        digits = ""
+        rest = fraction
+        for ch in fraction:
+            if ch.isdigit():
+                digits += ch
+                rest = rest[1:]
+            else:
+                rest = fraction[len(digits):]
+                break
+        if len(digits) > 6:
+            text = head + "." + digits[:6] + rest
     try:
-        d = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        d = datetime.fromisoformat(text)
         return int(d.timestamp()) if d.tzinfo and d.timestamp() > 0 else None
     except (ValueError, OSError, OverflowError):
         return None
@@ -125,6 +146,8 @@ def plan_name(provider, raw):
 
 
 def weight(provider, plan, key):
+    if provider == "opencode-go":
+        return 1
     return WEIGHTS["fable" if key == "fable/7d" else provider].get(plan)
 
 
@@ -194,15 +217,36 @@ def cards(provider, rows, limits, rules):
         "5 hours": "5h",
         "5 hour": "5h",
         "5h": "5h",
+        "month": "month",
+        "monthly": "month",
+        "30 days": "month",
+        "30d": "month",
     }
     for row in rows:
-        if not isinstance(row, dict) or row.get("provider") != provider or not row.get("user"):
+        if not isinstance(row, dict) or row.get("provider") != provider:
             continue
-        uid = account_id(provider, row["user"])
+        raw_user = row.get("user")
+        user = raw_user.strip() if isinstance(raw_user, str) else ""
+        if not user and provider == "opencode-go":
+            # Magpie exposes single API-key plans as one provider-level card without user.
+            owners = [
+                meta["user"]
+                for uid, meta in limits.items()
+                if uid.startswith(provider + "-")
+                and meta.get("enabled") is True
+                and isinstance(meta.get("user"), str)
+                and meta["user"].strip()
+            ]
+            if len(owners) == 1:
+                user = owners[0]
+        if not user:
+            continue
+        uid = account_id(provider, user)
         meta = limits.get(uid, {})
         if meta.get("enabled") is not True:
             continue
-        plan = plan_name(provider, row.get("plan") or "unknown")
+        raw_plan = row.get("plan") or ("go" if provider == "opencode-go" else "unknown")
+        plan = plan_name(provider, raw_plan)
         # Older Magpie versions report only “team”. Preserve a verified seat type
         # while that label is ambiguous, never override a concrete upstream tier.
         if provider == "claude" and plan == "team":
@@ -240,7 +284,7 @@ def cards(provider, rows, limits, rules):
         read = timepoint(row.get("readAt"))
         item: dict[str, Any] = {
             "id": uid,
-            "email": display_email(row["user"]),
+            "email": display_email(user),
             "plan": plan,
             "windows": windows,
             "excluded": sorted(excluded),

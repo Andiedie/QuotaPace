@@ -3,13 +3,13 @@ import AppKit
 enum Logos {
   private static var cache = [String: NSImage]()
   static func get(_ provider: String, color: Bool = false) -> NSImage? {
-    let name = ["codex": "openai", "commandcode-plan": "commandcode"][provider] ?? family(provider)
+    let name = ["codex": "openai", "commandcode-plan": "commandcode", "opencode-go": "opencode"][provider] ?? family(provider)
     let key = color && name == "gemini" ? "gemini-color" : name
     if let found = cache[key] { return found }
     guard
       [
         "gemini", "gemini-color", "claude", "openai", "commandcode", "grok", "deepseek",
-        "openrouter",
+        "openrouter", "opencode",
         "devin", "antigravity",
       ].contains(key)
     else { return nil }

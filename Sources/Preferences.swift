@@ -71,7 +71,7 @@ struct Preferences: Codable, Equatable {
         if let identityAgent, !identityAgent.isEmpty { local["identity_agent"] = identityAgent }
         return local
     }
-    private static let serverRows = ["local|claude", "local|codex", "local|agy-cli"]
+    private static let serverRows = ["local|claude", "local|codex", "local|agy-cli", "local|opencode-go"]
     func usesFable(_ group: Group) -> Bool {
         group.hasFable && server == nil && fable.contains(group.id)
     }

@@ -150,7 +150,7 @@ import Foundation
     let full = try await json(["--all"])
     let providers = full["providers"] as? [JSON] ?? []
     check(
-      providers.compactMap { $0["provider"] as? String } == ["claude", "codex", "gemini"],
+      providers.compactMap { $0["provider"] as? String } == ["claude", "codex", "gemini", "opencode-go"],
       "ordered providers")
     let fable = dictionary(providers[0]["fable"])
     check(

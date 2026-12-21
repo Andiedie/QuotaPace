@@ -108,6 +108,10 @@ class ServiceTest(unittest.TestCase):
             self.assertEqual(config()["agys:zcopy"]["state"], "duplicate")
             self.assertEqual(config()[route]["caps"], {"5h": 60, "7d": None})
             self.assertEqual(rows()[1]["windows"]["5h"]["cap"], 60)
+            self.assertEqual(rows()[1]["remark"], "work")
+            self.assertNotIn("remark", rows()[0])
+            gems = self.req("/v1/pools/gemini", token)["accounts"]
+            self.assertEqual(sorted(a.get("remark") for a in gems if a.get("remark")), ["work"])
             self.assertNotIn("agys:", json.dumps(self.req(token=token)))
             self.assertNotIn("@", json.dumps(service.load(self.store.settings)))
             change("agys:zcopy", False)
@@ -746,7 +750,7 @@ class ServiceTest(unittest.TestCase):
         self.req("/v1/pair", data=post, status=401)
         self.req("/v1/pools/codex", token, status=403)
         with patch("service.collect", side_effect=AssertionError("client triggered collection")):
-            self.assertEqual(len(self.req(token=token)["pools"]), 3)
+            self.assertEqual(len(self.req(token=token)["pools"]), 4)
         self.assertNotIn(token, self.store.auth.read_text())
         self.assertNotIn(code, self.store.auth.read_text())
         self.store.revoke(self.store.devices()[0]["id"])
@@ -818,7 +822,7 @@ class ServiceTest(unittest.TestCase):
         ):
             collect(self.store, True)
         d = self.req(token=token)
-        self.assertEqual([x["status"] for x in d["pools"]], ["ok", "ok", "auth"])
+        self.assertEqual([x["status"] for x in d["pools"]], ["ok", "ok", "auth", "missing"])
         self.assertEqual(self.req("/v1/pools/codex", token)["accounts"][0]["windows"][0]["usedPct"], 50)
         self.assertEqual(len(self.req("/v1/forecast", token)["events"]), 2)
         self.req("/v1/refresh", token, status=404)

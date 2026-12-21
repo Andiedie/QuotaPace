@@ -227,7 +227,7 @@ struct SharedSettings: Decodable {
         let original = sources.first { $0.id == source.id }
         guard source.id.isEmpty ? sources.count < 8 : original != nil,
             !source.name.isEmpty, !source.providers.isEmpty,
-            Set(source.providers).isSubset(of: ["claude", "codex"]),
+            Set(source.providers).isSubset(of: ["claude", "codex", "opencode-go"]),
             !source.prefix.hasPrefix("/"), !source.prefix.hasSuffix("/")
         else { throw ReadError("请检查名称、转发前缀和供应商。") }
         if source.id == "local" {

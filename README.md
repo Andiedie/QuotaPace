@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center"><strong>Check your quota and next reset.</strong><br>
-Check Claude, Codex and Gemini usage in a browser, in the Mac menu bar, or on iPad and Android home screens. One shared server keeps every client in sync.</p>
+Check Claude, Codex, Gemini and OpenCode Go usage in a browser, in the Mac menu bar, or on iPad and Android home screens. One shared server keeps every client in sync.</p>
 
 <p align="center">
   <a href="https://github.com/Andiedie/QuotaPace/actions/workflows/ci.yml"><img alt="macOS CI" src="https://github.com/Andiedie/QuotaPace/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -35,9 +35,9 @@ QuotaPace has four clients and one shared server. The [web app](Web/), macOS app
 | Android | Native app and home screen widgets | Android 8.0+ | Download `QuotaPace-Android-1.1.1-debug.apk`; see [Android/README.md](Android/README.md) |
 | [Server](Server/README.md) | Shared snapshots for every client and widget | Linux host with Python 3.9+ and the Magpie gateway | Deploy from [`Server/`](Server/README.md) |
 
-Deploy [QuotaPace Server](Server/README.md) once and configure a shared token at startup. Enter the server URL and the same token on the web app, Mac, iPad and Android. The installable web app, native apps and widgets then use the same snapshots. Local sources remain available on the Mac. When the server owner enables `QUOTAPACE_MANAGE=1`, new shared-token connections can manage sources and one refresh threshold on all four platforms. Manage Claude and Codex accounts and limits in Magpie; set Gemini CLI 5-hour and weekly percentage caps in QuotaPace settings. Accounts disabled manually in Magpie are hidden from QuotaPace. Existing read-only connections retain their permissions.
+Deploy [QuotaPace Server](Server/README.md) once and configure a shared token at startup. Enter the server URL and the same token on the web app, Mac, iPad and Android. The installable web app, native apps and widgets then use the same snapshots. Local sources remain available on the Mac. When the server owner enables `QUOTAPACE_MANAGE=1`, new shared-token connections can manage sources and one refresh threshold on all four platforms. Manage Claude, Codex and OpenCode Go accounts and limits in Magpie; set Gemini CLI 5-hour and weekly percentage caps in QuotaPace settings. OpenCode Go shows 5-hour, 7-day and monthly allowances; the monthly allowance is not a configurable cap. Accounts disabled manually in Magpie are hidden from QuotaPace. Existing read-only connections retain their permissions.
 
-**Multiple Gemini accounts.** Install [agys 0.2.0 or later](https://github.com/Andiedie/agys/releases/latest) next to `agy` on the collection server. Run `agys add work --no-browser` there, finish sign-in and enable the new profile under **Sources → Gemini CLI** after the next collection. Choose its plan and set separate 5-hour and weekly limits. New profiles are off by default. The native account still works without agys. [Setup and privacy](Server/README.md#gemini-profiles)
+**Multiple Gemini accounts.** Install [agys 0.2.0 or later](https://github.com/Andiedie/agys/releases/latest) next to `agy` on the collection server. Run `agys add work --no-browser` there, finish sign-in and enable the new profile under **Sources → Gemini CLI** after the next collection. Choose its plan and set separate 5-hour and weekly limits. New profiles are off by default. The native account still works without agys. In quota lists, an agys account shows its profile name followed by the mailbox, matching the Magpie remark-plus-email style; the native agy account shows only its mailbox. [Setup and privacy](Server/README.md#gemini-profiles)
 
 <p align="center">
   <img width="482" src="docs/images/gemini-accounts.png" alt="Gemini CLI on Mac with the native account, selected agys profiles, and per-account plans and limits">

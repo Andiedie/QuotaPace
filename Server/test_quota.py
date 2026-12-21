@@ -44,6 +44,8 @@ class TestSources(unittest.TestCase):
         self.assertEqual(w, {"7d": {"used": 75.0, "reset": N}, "5h": {"used": 0.0, "reset": None}})
         self.assertIsNone(timepoint("1970-01-01T00:00:00Z"))
         self.assertIsNone(timepoint("2026-01-01T09:10:00"))
+        # Gateways emit nanosecond fractions; keep them readable on Python 3.9.
+        self.assertEqual(timepoint("2026-12-21T08:49:38.986924418+01:00"), 1797839378)
 
     def test_usage_failures(self):
         b = {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.2}
@@ -83,6 +85,43 @@ class TestSources(unittest.TestCase):
         self.assertIsNone(a["5h"]["used"])
         limits[uid]["enabled"] = False
         self.assertEqual(cards("claude", [r], limits, rules), [])
+
+    def test_opencode_go_provider_card_uses_single_enabled_key_and_month_window(self):
+        uid = account_id("opencode-go", "9353f53acc")
+        row = {
+            "provider": "opencode-go",
+            "kind": "plan",
+            "name": "OpenCode Go",
+            "readAt": "2026-12-21T08:49:38.986924418+01:00",
+            "windows": [
+                {"name": "5 hours", "used": 0},
+                {"name": "7 days", "used": 12.5, "resetsAt": iso(N + 7200)},
+                {"name": "Month", "used": 37, "resetsAt": iso(N + 864000)},
+            ],
+        }
+        limits = {uid: {"enabled": True, "user": "9353f53acc", "remark": "主账号密钥"}}
+        item = cards("opencode-go", [row], limits, {})[0]
+        self.assertEqual(item["id"], uid)
+        self.assertEqual(item["plan"], "go")
+        self.assertIsNone(item["email"])
+        self.assertEqual(item["remark"], "主账号密钥")
+        self.assertEqual(item["windows"]["5h"]["used"], 0)
+        self.assertIsNone(item["windows"]["5h"]["reset"])
+        self.assertEqual(item["windows"]["7d"]["used"], 12.5)
+        self.assertEqual(item["windows"]["month"]["used"], 37)
+        self.assertEqual(item["windows"]["month"]["weight"], 1)
+        self.assertEqual(item["windows"]["month"]["cap"], 100)
+        self.assertEqual(item["read"], 1797839378)
+        self.assertEqual(cards("opencode-go", [row], {**limits, uid: {"enabled": False}}, {}), [])
+
+    def test_opencode_go_without_a_unique_enabled_key_is_skipped(self):
+        uid = account_id("opencode-go", "key-one")
+        row = {"provider": "opencode-go", "windows": [{"name": "Month", "used": 0}]}
+        self.assertEqual(cards("opencode-go", [row], {}, {}), [])
+        both = {uid: {"enabled": True, "user": "key-one"}}
+        other = account_id("opencode-go", "key-two")
+        both[other] = {"enabled": True, "user": "key-two"}
+        self.assertEqual(cards("opencode-go", [row], both, {}), [])
 
     def test_remarks_reject_derived_labels_and_keep_clean_user_names(self):
         user = "A+test@Example.org · Work"

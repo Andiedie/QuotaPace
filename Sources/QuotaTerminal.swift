@@ -172,7 +172,9 @@ struct QuotaTerminal {
   }
 
   private func rowName(_ row: Row) -> String { safe(row.name) }
-  private func label(_ period: String) -> String { period == "fable/7d" ? "Fable" : period }
+  private func label(_ period: String) -> String {
+    period == "fable/7d" ? "Fable" : (period == "month" ? "月" : period)
+  }
   private func freshness(_ a: Account) -> String {
     a.readLabel(now)
   }
@@ -242,7 +244,8 @@ struct QuotaTerminal {
       guard !a.excluded.contains(key), let w = a.windows[key] else { continue }
       let p = Pool([w], now: now)
       let v = p.rows[0]
-      let heading = key == "7d" ? "7 天额度" : (key == "5h" ? "5 小时额度" : "Fable · 7 天额度")
+      let heading =
+        key == "7d" ? "7 天额度" : (key == "5h" ? "5 小时额度" : (key == "month" ? "月额度" : "Fable · 7 天额度"))
       out += ["", paint(heading, "1")]
       let info = a.reading(key, v, offline: s.failed || s.group.sourceUnavailable)
       let paceLabel = p.tick != nil && p.used != nil ? "配速 " + pace(p) : ""

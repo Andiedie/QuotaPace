@@ -27,7 +27,7 @@ from quota import (
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 BIN = HOME / ".local/bin"
-PROVIDERS = ("claude", "codex")
+PROVIDERS = ("claude", "codex", "opencode-go")
 
 
 class LocalOnly(urllib.request.HTTPRedirectHandler):
@@ -116,11 +116,18 @@ def account_list(source):
         return None
     states = {}
     for a in rows:
-        if not isinstance(a, dict) or a.get("kind") != "account":
+        if not isinstance(a, dict):
             continue
-        provider, user = a.get("provider"), a.get("user")
-        if provider not in PROVIDERS or not isinstance(user, str) or not user.strip():
+        provider, user, kind = a.get("provider"), a.get("user"), a.get("kind")
+        if provider not in PROVIDERS:
             continue
+        if kind != "account" and not (provider == "opencode-go" and kind == "key"):
+            continue
+        if not isinstance(user, str) or not user.strip():
+            if provider == "opencode-go" and isinstance(a.get("id"), str) and a["id"].strip():
+                user = a["id"]
+            else:
+                continue
         uid = account_id(provider, user)
         state = states.setdefault(uid, {"enabled": False, "user": user})
         state["enabled"] = state["enabled"] or a.get("on") is True
@@ -280,19 +287,35 @@ def forwarded_cards(source):
     rows = []
     limits = {}
     for row in check_source(source):
-        if not isinstance(row, dict) or not isinstance(row.get("user"), str) or not row["user"].strip():
+        if not isinstance(row, dict):
             continue
+        raw_user = row.get("user")
+        user = raw_user.strip() if isinstance(raw_user, str) else ""
         p = paths.get(row.get("provider"))
         if not p:
             continue
-        uid = account_id(p, row["user"])
+        if not user:
+            if p != "opencode-go":
+                continue
+            owners = [
+                meta["user"]
+                for uid, meta in states.items()
+                if uid.startswith(p + "-")
+                and meta.get("enabled") is True
+                and isinstance(meta.get("user"), str)
+                and meta["user"].strip()
+            ]
+            if len(owners) != 1:
+                continue
+            user = owners[0]
+        uid = account_id(p, user)
         state = states.get(uid, {})
         if state.get("enabled") is not True:
             continue
-        limits[uid] = {"enabled": True, "user": row["user"]}
+        limits[uid] = {"enabled": True, "user": user}
         if "remark" in state:
             limits[uid]["remark"] = state["remark"]
-        rows.append(dict(row, provider=p))
+        rows.append(dict(row, provider=p, user=user))
     groups = provider_cards(rows, limits, {})
     return groups, limits
 

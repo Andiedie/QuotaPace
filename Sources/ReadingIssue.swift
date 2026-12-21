@@ -53,7 +53,7 @@ extension Account {
       )
     }
     if w.reset != nil { return ("ok", []) }
-    if period == "5h" && w.used == 0 {
+    if w.used == 0 {
       return (offline || failed || measuredAt == nil ? "stale" : "unused", [])
     }
     return (
@@ -95,9 +95,10 @@ extension Pool {
   }
   func issues(for key: String) -> [ReadingIssue] {
     guard !rows.isEmpty else { return [] }
-    let label = key == "7d" ? "周额度" : "Fable"
+    let label = key == "7d" ? "周额度" : (key == "month" ? "月额度" : "Fable")
     let absent = rows.filter { $0.used == nil }.count
-    let undated = rows.filter { $0.used != nil && $0.reset == nil }.count
+    let needsPace = rows.contains { ($0.used ?? 0) != 0 || $0.reset != nil }
+    let undated = rows.filter { $0.used != nil && $0.used != 0 && $0.reset == nil }.count
     var result = [ReadingIssue]()
     if absent > 0 {
       result.append(
@@ -108,7 +109,7 @@ extension Pool {
       result.append(
         ReadingIssue(
           "missing_cap", "缺少\(label)上限，请检查 Magpie 账号设置", ["usage", "pace"], key, action: true))
-    } else if remaining == nil || (expected == nil && undated == 0) {
+    } else if remaining == nil || (expected == nil && needsPace && undated == 0) {
       result.append(
         ReadingIssue("missing_weight", "套餐倍率未知，无法合并\(label)或配速", ["usage", "pace"], key))
     }

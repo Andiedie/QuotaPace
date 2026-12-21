@@ -1,6 +1,7 @@
 import Foundation
 
 let week: TimeInterval = 7 * 24 * 3600
+let month: TimeInterval = 30 * 24 * 3600
 func percent(_ value: Double?, precise: Bool = false) -> String {
   guard let value, value.isFinite else { return "—" }
   if value > 1e-9 && value < (precise ? 0.1 : 1) { return precise ? "<0.1%" : "<1%" }

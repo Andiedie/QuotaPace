@@ -5,7 +5,7 @@ struct QuotaCommand {
     QuotaPace · 只读查询，沿用 Mac 应用的连接与显示设置
 
     quotapace                         查看周额度、配速和下次重置
-    quotapace claude|codex|gemini     查看账号、权益和七天预测
+    quotapace claude|codex|gemini|opencode-go 查看账号、权益和七天预测
     quotapace codex 代号或邮箱        单个账号的全部窗口
     quotapace calendar               通用周额度的七天重置日历
     quotapace --all                  查看全部详情和日历
@@ -55,7 +55,7 @@ struct QuotaCommand {
       calendar = true
       return
     }
-    guard ["claude", "codex", "gemini"].contains(first) else { throw Failure.usage }
+    guard ["claude", "codex", "gemini", "opencode-go"].contains(first) else { throw Failure.usage }
     provider = first
     selector = positional.dropFirst().first?.lowercased()
   }

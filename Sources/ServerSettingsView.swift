@@ -206,8 +206,8 @@ final class ServerSettingsView: NSView {
                 draft.enabled = enabled
                 self?.saveSource(draft)
             })
-            for (index, provider) in source.providers.prefix(2).enumerated() {
-                chip(box, provider, CGFloat(index) * 110 + 14, 62)
+            for (index, provider) in source.providers.prefix(3).enumerated() {
+                chip(box, provider, CGFloat(index) * 124 + 14, 62)
             }
             box.button(418, 63, 116, "检测连接", "arrow.clockwise", "检测 " + source.name, blue: true, size: 12) {
                 [weak self] in self?.saveSource(source, test: true)
@@ -328,7 +328,8 @@ final class ServerSettingsView: NSView {
     private func chip(_ box: NSView, _ provider: String, _ x: CGFloat, _ y: CGFloat) {
         box.pillBack(x, y, 102, 31)
         box.logo(provider, x + 9, y + 7, 17)
-        box.text(provider == "codex" ? "Codex" : brand(provider), x + 33, y + 8, 65, 12, .medium)
+        box.text(provider == "codex" ? "Codex" : brand(provider), x + 33, y + 8,
+                 provider == "opencode-go" ? 77 : 65, 12, .medium)
     }
     private func saveSource(_ draft: SharedSettings.Gateway, key: String = "", erase: Bool = false, test: Bool = false) {
         guard let state else { return }
@@ -369,13 +370,14 @@ final class ServerSettingsView: NSView {
         clear.isHidden = !source.hasKey
         list.addSubview(clear)
         list.text("供应商", 0, 266, 203, 12, .medium, muted)
-        let choices = ["claude", "codex"].enumerated().map { i, id -> NSButton in
-            let x = CGFloat(i) * 135
-            let choice = NSButton(checkboxWithTitle: id == "claude" ? "Claude" : "Codex", target: nil, action: nil)
+        let choices = ["claude", "codex", "opencode-go"].enumerated().map { i, id -> NSButton in
+            let x = CGFloat(i) * 145
+            let label = id == "claude" ? "Claude" : (id == "codex" ? "Codex" : "OpenCode Go")
+            let choice = NSButton(checkboxWithTitle: label, target: nil, action: nil)
             choice.state = source.providers.contains(id) ? .on : .off
-            list.pillBack(x, 293, 125, 34)
+            list.pillBack(x, 293, 132, 34)
             list.logo(id, x + 10, 301, 17)
-            choice.frame = NSRect(x: x + 33, y: 299, width: 90, height: 22)
+            choice.frame = NSRect(x: x + 33, y: 299, width: 100, height: 22)
             list.addSubview(choice)
             return choice
         }
@@ -385,19 +387,21 @@ final class ServerSettingsView: NSView {
             draft.name = text(name)
             draft.url = text(url)
             draft.prefix = text(prefix)
-            draft.providers = zip(["claude", "codex"], choices).compactMap { $1.state == .on ? $0 : nil }
+            draft.providers = zip(["claude", "codex", "opencode-go"], choices).compactMap {
+                $1.state == .on ? $0 : nil
+            }
             self?.saveSource(draft, key: text(key), erase: clear.state == .on, test: test)
         }
         list.button(0, 343, 113, "检测连接", "arrow.clockwise", blue: true) { send(true) }
         saveBar(389) { send(false) }
         window?.makeFirstResponder(name)
     }
-    private let providers = ["claude", "codex", "gemini"]
+    private let providers = ["claude", "codex", "gemini", "opencode-go"]
     private func refreshPolicy(_ state: SharedSettings) {
         heading("刷新条件")
         let stale = RefreshThreshold(card(46, 58), value: state.refresh.staleMinutes)
         list.text("最近读数", 0, 134, 190, 12, .medium, muted)
-        let readings = card(158, 114)
+        let readings = card(158, 152)
         for (index, provider) in providers.enumerated() {
             let y = CGFloat(index) * 38
             if index > 0 { readings.line(y, 14) }
@@ -406,7 +410,7 @@ final class ServerSettingsView: NSView {
             observationFields[provider] = readings.text(observations[provider] ?? "—", 177, y + 11,
                                                        355, 12, .regular, muted, .right, true)
         }
-        saveBar(290) { [weak self] in
+        saveBar(330) { [weak self] in
             guard let value = stale.minutes else {
                 self?.notify(RefreshThreshold.invalid, error: true)
                 return

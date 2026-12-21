@@ -10,6 +10,7 @@ from quota import GEMINI_ACCOUNT, digest, gemini_cap, weight
 
 LOCAL_URL = "http://127.0.0.1:3425"
 CAP_POOLS = ("5h", "7d")
+SOURCE_PROVIDERS = ("claude", "codex", "opencode-go")
 
 
 def cap_value(value, *, optional=False):
@@ -68,7 +69,7 @@ def defaults():
                 "url": LOCAL_URL,
                 "prefix": "",
                 "enabled": True,
-                "providers": ["claude", "codex"],
+                "providers": list(SOURCE_PROVIDERS),
             }
         ],
         "geminiEnabled": True,
@@ -81,9 +82,22 @@ def defaults():
 def normalize(saved):
     """Keep source credentials and the old measurement age when upgrading settings."""
     refresh = saved["refresh"]
+    sources = [
+        dict(source, providers=list(source.get("providers", [])))
+        for source in saved["sources"]
+        if isinstance(source, dict)
+    ]
+    for source in sources:
+        if (
+            source.get("id") == "local"
+            and isinstance(source.get("providers"), list)
+            and "opencode-go" not in source["providers"]
+        ):
+            # Existing built-in sources gain the Magpie-backed provider on upgrade.
+            source["providers"].append("opencode-go")
     return {
         "revision": saved["revision"],
-        "sources": saved["sources"],
+        "sources": sources,
         "geminiEnabled": saved.get("geminiEnabled", refresh.get("geminiEnabled", True)),
         "geminiCaps": normalize_gemini_caps(saved.get("geminiCaps")),
         "geminiProfiles": saved.get("geminiProfiles", {}),
@@ -109,6 +123,11 @@ def apply_policy(account, row):
     account["plan"] = row["plan"]
     for period, value in account["windows"].items():
         value.update(cap=gemini_cap(row["caps"], period), weight=weight("gemini", row["plan"], period))
+    route = account.get("route", "native")
+    if isinstance(route, str) and route.startswith("agys:"):
+        account["remark"] = route[5:]
+    else:
+        account.pop("remark", None)
     return account
 
 
@@ -229,7 +248,7 @@ def source_input(sources, draft):
         or not isinstance(enabled, bool)
         or not isinstance(providers, list)
         or not providers
-        or any(p not in ("claude", "codex") for p in providers)
+        or any(p not in SOURCE_PROVIDERS for p in providers)
         or len(set(providers)) != len(providers)
     ):
         raise ValueError

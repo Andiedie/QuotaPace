@@ -510,7 +510,7 @@ final class QuotaPanel: NSViewController {
     if a.windows["fable/7d"] != nil {
       hint += "\nFable 7d · 倍率 " + relativeRate("fable/7d")
     }
-    let periods = [("5h", "5h"), ("7d", "7d"), ("fable/7d", "Fable 7d")]
+    let periods = [("5h", "5h"), ("7d", "7d"), ("fable/7d", "Fable 7d"), ("month", "月额度")]
     let columns = periods.filter { !a.excluded.contains($0.0) }.compactMap { id, title in
       a.windows[id].map { (id, title, Pool([$0], now: now)) }
     }

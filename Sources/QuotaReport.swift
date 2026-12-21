@@ -10,7 +10,7 @@ struct QuotaReport {
   let selected: Row?
   var mode: Perspective { query.perspective ?? prefs.perspective }
   var walletAllowed: Bool { prefs.server?.scopes.contains("wallet") ?? true }
-  static let periods = ["5h", "7d", "fable/7d"]
+  static let periods = ["5h", "7d", "fable/7d", "month"]
 
   struct Row {
     let account: Account

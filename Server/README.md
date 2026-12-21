@@ -37,11 +37,11 @@ HTTP 服务每次启动时先读取环境变量 `QUOTAPACE_TOKEN`。未设置时
 
 旧版通过邀请建立的授权保留原权限，独立于共享 Token，仍可按设备编号撤销。仅旧版客户端需要 `quotapace invite --scope detail` 生成一次性邀请。
 
-在 HTTPS 反向代理中将本服务独立域名的 `/v1/pair`、`/v1/summary`、`/v1/pools/claude`、`/v1/pools/codex`、`/v1/pools/gemini`、`/v1/forecast`、`/v1/mac`、`/v1/settings`、`/healthz` 转发给回环端口。禁止缓存、禁止记录请求头或连接请求体，外部不得直接访问内部端口。公开的 `/healthz` 只确认 HTTP 服务在运行。采集是否成功需通过已授权的概览或 `status` 查看。
+在 HTTPS 反向代理中将本服务独立域名的 `/v1/pair`、`/v1/summary`、`/v1/pools/claude`、`/v1/pools/codex`、`/v1/pools/gemini`、`/v1/pools/opencode-go`、`/v1/forecast`、`/v1/mac`、`/v1/settings`、`/healthz` 转发给回环端口。禁止缓存、禁止记录请求头或连接请求体，外部不得直接访问内部端口。公开的 `/healthz` 只确认 HTTP 服务在运行。采集是否成功需通过已授权的概览或 `status` 查看。
 
 ## 共享设置
 
-各端共享来源、Gemini CLI 上限和自动刷新时间，外观与额度视角保存在设备上。Claude、Codex 的账号启用状态和额度上限由 Magpie 管理，QuotaPace 根据上游套餐计算倍率；Gemini CLI 的 5 小时和每周额度百分比上限存于当前共享设置，两项独立，留空按 100% 计算。Magpie 中手动停用的账号会从快照、列表、积分和预测中隐藏；系统自动临时停用不受影响。账号明细直接显示邮箱，没有邮箱时显示简短编号。能查看明细的设备都能看到邮箱，分享截图前请遮挡。
+各端共享来源、Gemini CLI 上限和自动刷新时间，外观与额度视角保存在设备上。Claude、Codex 和 OpenCode Go 的账号启用状态和额度由 Magpie 管理；OpenCode Go 以 Magpie 的账号密钥和 provider 级额度卡为准，显示 5 小时、7 天和月额度三个窗口。QuotaPace 根据上游套餐计算 Claude、Codex 的倍率；Gemini CLI 的 5 小时和每周额度百分比上限存于当前共享设置，两项独立，留空按 100% 计算。在 Magpie 手动停用的账号会从快照、列表、积分和预测中隐藏；系统自动临时停用不受影响。agys Profile 在 Gemini 账号明细中显示 Profile 名加邮箱。账号明细直接显示邮箱，没有邮箱时显示简短编号。能查看明细的设备都能看到邮箱，分享截图前请遮挡。
 
 默认只读。仅在共享 Token 由可信管理者持有时，才在 `quotapace.service` 的 `[Service]` 段加入 `Environment=QUOTAPACE_MANAGE=1`。重启服务后，用同一地址和 Token 新建的连接会获得 `manage` 权限。原来的连接和邀请保留原权限。需要新权限时，在当前设备的设置中选择「删除服务器」并确认，再用原地址和 Token 连接。移除变量并重启会立即关闭管理接口。需要永久撤销已发权限时请撤销对应连接或轮换 Token。
 
@@ -71,7 +71,7 @@ HTTP 服务每次启动时先读取环境变量 `QUOTAPACE_TOKEN`。未设置时
 
 `POST /v1/pair` 接收 JSON 字符串字段 `token` 和可选的 `device` 标签，返回 `serviceId`、`deviceId`、`token` 和 `scopes`。响应中的 `token` 为独立的设备凭据，后续请求用它做 HTTP Bearer 认证。`401` 表示需重新连接，`403` 表示当前设备没有此项权限。连接成功后，服务器只持久保存设备令牌的摘要。
 
-`GET /v1/summary` 返回按 Claude、Codex、Gemini 排序的 `pools`。各比例用 0 至 100 的数值表示，配速用百分点，未知值为 `null`。时间用 UTC ISO 8601。`GET /v1/pools/{id}` 返回账号额度窗口与可选钱包信息。`GET /v1/forecast` 按时间返回未来七天的重置。`GET /v1/mac` 提供兼容 Mac 客户端的 Swift Codable 格式，此接口时间按 2001 年起的秒数表示。
+`GET /v1/summary` 返回按 Claude、Codex、Gemini、OpenCode Go 排序的 `pools`。各比例用 0 至 100 的数值表示，配速用百分点，未知值为 `null`。时间用 UTC ISO 8601。`GET /v1/pools/{id}` 返回账号额度窗口与可选钱包信息；OpenCode Go 的窗口键包含 `5h`、`7d` 和 `month`。`GET /v1/forecast` 按时间返回未来七天的重置。`GET /v1/mac` 提供兼容 Mac 客户端的 Swift Codable 格式，此接口时间按 2001 年起的秒数表示。
 
 ### Claude 重置预测
 

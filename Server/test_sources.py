@@ -238,6 +238,14 @@ class SourcesTest(unittest.TestCase):
             },
             {"provider": "claude", "kind": "key", "user": "", "on": True, "id": "key-1"},
             {"provider": "commandcode-plan", "kind": "account", "user": "x", "on": True},
+            {
+                "provider": "opencode-go",
+                "kind": "key",
+                "id": "9353f53acc",
+                "pin": "opencode-go/9353f53acc",
+                "on": True,
+                "label": "主账号密钥",
+            },
         ]
         seen = {}
 
@@ -268,6 +276,11 @@ class SourcesTest(unittest.TestCase):
                 account_id("claude", "legacy@example.org"): {
                     "enabled": True,
                     "user": "legacy@example.org",
+                },
+                account_id("opencode-go", "9353f53acc"): {
+                    "enabled": True,
+                    "user": "9353f53acc",
+                    "remark": "主账号密钥",
                 },
             },
         )
@@ -324,6 +337,33 @@ class SourcesTest(unittest.TestCase):
             ):
                 metadata()
 
+    def test_opencode_go_provider_card_scopes_to_the_enabled_magpie_key(self):
+        now = 1800000000
+        uid = account_id("opencode-go", "9353f53acc")
+        limits = {uid: {"enabled": True, "user": "9353f53acc", "remark": "主账号密钥"}}
+        card = {
+            "provider": "opencode-go",
+            "kind": "plan",
+            "readAt": iso(now),
+            "windows": [
+                {"name": "5 hours", "used": 0},
+                {"name": "7 days", "used": 20, "resetsAt": iso(now + 3600)},
+                {"name": "Month", "used": 40, "resetsAt": iso(now + 864000)},
+            ],
+        }
+        with (
+            patch("sources.metadata", return_value=limits),
+            patch("sources.gateway", return_value=[card]),
+            patch("sources.time.time", return_value=now),
+        ):
+            data = magpie({})
+        self.assertEqual(len(data["opencode-go"]), 1)
+        account = data["opencode-go"][0]
+        self.assertEqual(account["remark"], "主账号密钥")
+        self.assertEqual(account["plan"], "go")
+        self.assertEqual(account["windows"]["month"]["used"], 40)
+        self.assertEqual(account["windows"]["7d"]["used"], 20)
+
     def test_bad_card_does_not_suppress_healthy_provider(self):
         self.rows[0]["windows"] = None
         with (
@@ -332,6 +372,7 @@ class SourcesTest(unittest.TestCase):
         ):
             data = magpie({})
         self.assertNotIn("codex", data)
+        self.assertEqual(data["opencode-go"], [])
         self.assertEqual(data["claude"][0]["windows"]["7d"]["used"], 15)
 
     def test_recent_cache_date_is_not_a_measurement(self):
@@ -371,7 +412,7 @@ class SourcesTest(unittest.TestCase):
             patch("sources.gateway", return_value=[None, *self.rows]),
         ):
             data = magpie({})
-        self.assertEqual(set(data), {"codex", "claude"})
+        self.assertEqual(set(data), {"codex", "claude", "opencode-go"})
 
     def test_missing_weekly_read_is_not_fresh_just_because_the_card_is_new(self):
         self.rows[0]["windows"][0]["used"] = None

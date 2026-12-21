@@ -1,8 +1,8 @@
 // All percentages, predictions and account permissions originate on the server.
 const $ = id => document.getElementById(id);
 const known = Number.isFinite;
-const plans = {max:'Max', pro:'Pro', ultra:'Ultra', 'team-premium':'Team Premium', 'team-standard':'Team Standard', plus:'Plus', 'pro-100':'Pro 100', 'pro-200':'Pro 200', 'pro-500':'Pro 500', 'ultra-5x':'Ultra', 'ultra-20x':'Ultra', unknown:'套餐未知'};
-const periods = {'7d':'7 天','5h':'5 小时','fable/7d':'Fable 周'};
+const plans = {max:'Max', pro:'Pro', ultra:'Ultra', 'team-premium':'Team Premium', 'team-standard':'Team Standard', plus:'Plus', go:'Go', 'go-plus':'Go Plus', 'pro-100':'Pro 100', 'pro-200':'Pro 200', 'pro-500':'Pro 500', 'ultra-5x':'Ultra', 'ultra-20x':'Ultra', unknown:'套餐未知'};
+const periods = {'7d':'7 天','5h':'5 小时','fable/7d':'Fable 周','month':'月额度'};
 let selected = 'claude';
 const expandedByProvider = new Map();
 let overviewOffset = 0;
@@ -71,7 +71,8 @@ function el(tag, cls, ...children) {
 const span = (cls, ...children) => el('span', cls, ...children);
 function logo(id) {
   const img = el('img', 'logo ' + id);
-  if (['claude','codex','gemini'].includes(id)) img.src = `/${id}.png`; img.alt = '';
+  const file = id === 'opencode-go' ? 'opencode' : id;
+  if (['claude','codex','gemini','opencode-go'].includes(id)) img.src = `/${file}.png`; img.alt = '';
   return img;
 }
 function track(used, tick, cap) {
@@ -319,7 +320,7 @@ function cardRow(card, index) {
 }
 function displayWindow(w, account) {
   const estimated = w.estimated || w.status === 'estimated';
-  const unused = w.period === '5h' && w.rawUsedPct === 0 && w.resetAt == null &&
+  const unused = w.rawUsedPct === 0 && w.resetAt == null &&
     !estimated && !account.failed && !account.cached && (!w.status || w.status === 'unused');
   const resetAt = known(Date.parse(w.resetAt)) ? w.resetAt : null;
   const notes = [...issues(w), ...issues(account).filter(i => i.window === w.period)];

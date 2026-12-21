@@ -37,6 +37,7 @@ func brand(_ provider: String) -> String {
   case "codex", "openai": return "OpenAI"
   case "claude": return "Claude"
   case "gemini": return "Gemini"
+  case "opencode-go": return "OpenCode Go"
   case "commandcode-plan": return "Command Code"
   case "openrouter": return "OpenRouter"
   case "deepseek": return "DeepSeek"
@@ -50,6 +51,8 @@ func planID(_ family: String, _ raw: String, _ meta: JSON) -> String {
       of: "×", with: "x"
     ).replacingOccurrences(of: "[ _]+", with: "-", options: .regularExpression)
   switch family {
+  case "opencode-go":
+    return cleaned.isEmpty ? "go" : cleaned
   case "codex":
     return [
       "prolite": "pro-100", "pro": "pro-200", "promax": "pro-500",
@@ -85,6 +88,7 @@ func multiplier(_ f: String, _ plan: String, _ key: String, _ rules: JSON = [:])
   let row = dictionary(dictionary(dictionary(rules["weights"])[f])[plan])
   if let x = row[key] ?? row["*"] { return num(x).flatMap { $0 > 0 ? $0 : nil } }
   switch f {
+  case "opencode-go": return 1
   case "codex": return ["plus": 1.0, "pro-100": 10, "pro-200": 20, "pro-500": 50][plan]
   case "claude":
     if key == "fable/7d" { return ["max": 2.5, "ultra": 5][plan] }
@@ -100,6 +104,7 @@ func rangeKey(_ w: JSON, _ agent: String) -> String? {
   let lengths = [
     "7d": "7d", "7 days": "7d", "weekly": "7d", "7 day": "7d",
     "5h": "5h", "5 hours": "5h", "5 hour": "5h",
+    "month": "month", "monthly": "month", "30 days": "month", "30d": "month",
   ]
   let periods = parts.compactMap { lengths[$0] }
   guard periods.count == 1, let period = periods.first else { return nil }
@@ -253,7 +258,7 @@ struct Account: Codable {
       windows[key] = Window(
         id: id, weight: multiplier(f, plan, weightKey, rules), cap: ceiling(row, meta), used: used,
         reset: instant(row["resetsAt"]), since: instant(row["notReadSince"]),
-        duration: key == "5h" ? 5 * 3600 : week)
+        duration: key == "5h" ? 5 * 3600 : (key == "month" ? month : week))
     }
     if windows["fable/7d"] == nil && ["pro", "team-standard"].contains(plan) {
       excluded.append("fable/7d")

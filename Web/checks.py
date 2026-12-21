@@ -151,6 +151,23 @@ def sample():
                     LONG_EMAIL if name == "claude" and i == 1 else f"{name}.team{i + 1}@example.org"
                 )
         data[name] = {"checked": now - 60, "accounts": items}
+    data["opencode-go"] = {
+        "checked": now - 60,
+        "accounts": [
+            {
+                "id": "opencode-go-000000000001",
+                "plan": "go",
+                "read": now - 120,
+                "remark": "主账号",
+                "windows": {
+                    "5h": {"weight": 1, "used": 40, "cap": 100, "reset": now + 3000},
+                    "7d": {"weight": 1, "used": 20, "cap": 100, "reset": now + 6 * 3600},
+                    "month": {"weight": 1, "used": 60, "cap": 100, "reset": now + 15 * 86400},
+                },
+                "excluded": [],
+            }
+        ],
+    }
     return data
 
 
@@ -159,12 +176,17 @@ def capture(page, path, *, full_page=False):
     # Keep the production CSP and check this event only during a WebKit screenshot.
     assert not page.evaluate("window.violations")
     page.mouse.move(0, 0)
-    page.evaluate("""async () => {
-        await Promise.all([...document.images].filter(img => img.offsetWidth).map(img => img.decode()));
+    failures = page.evaluate("""async () => {
+        const errors = [];
+        await Promise.all([...document.images].filter(img => img.offsetWidth).map(img => img.decode().catch(e => {
+            errors.push({src: img.getAttribute('src'), cls: img.className, message: e.message});
+        })));
         await Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity)
             .map(a => a.finished.catch(() => {})));
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return errors;
     }""")
+    assert not failures, failures
     page.screenshot(caret="initial", path=path, full_page=full_page)
     if page.context.browser.browser_type.name == "webkit":
         events = page.evaluate("window.violations.splice(0)")
@@ -423,7 +445,7 @@ def check_about(page, container, out=None):
     button.click()
     dialog = page.get_by_role("dialog", name="关于 QuotaPace")
     expect(dialog).to_be_visible()
-    expect(dialog).to_contain_text("Web 版 1.7.1")
+    expect(dialog).to_contain_text("Web 版 1.8.0")
     assert dialog.evaluate("e => e.scrollWidth <= e.clientWidth")
     if out:
         capture(page, out / f"{page.context.browser.browser_type.name}-about.png")
@@ -862,7 +884,7 @@ def check_forecast(page, source, mode):
     check_reset_colors(page)
     expect(page.locator("#forecast :is(svg,canvas,table,.track)")).to_have_count(0)
     events = source["forecast"]["events"]
-    assert len(events) == 10
+    assert len(events) == 11
     assert [e["at"] for e in events] == sorted(e["at"] for e in events)
     labels = {p["id"]: p["label"] for p in source["summary"]["pools"]}
     for selector, expected in [("#recent", events[:3]), ("#forecast", events)]:
@@ -1158,7 +1180,7 @@ def check(engine, url, store, out, cert, secret):
         assert secret not in page.evaluate("JSON.stringify([localStorage,sessionStorage])")
         assert page.evaluate("Object.keys(localStorage).every(k=>['qp.theme','qp.mode'].includes(k))")
         assert not errors, errors
-        expect(page.locator(".pool")).to_have_count(3)
+        expect(page.locator(".pool")).to_have_count(4)
         for card in page.locator("#pools .block").all():
             assert card.get_by_role("button").count() == 1, (
                 "One action per provider, including Fable and wallet"
@@ -1168,7 +1190,7 @@ def check(engine, url, store, out, cert, secret):
         expect(page.locator('[data-provider="codex"] .wallet-line')).to_have_count(1)
         expect(page.locator("#recent .event")).to_have_count(3)
         check_reset_colors(page)
-        expect(page.locator("#pools .logo")).to_have_count(3)
+        expect(page.locator("#pools .logo")).to_have_count(4)
         assert "刚刚" in page.locator("#last-sync").text_content()
         check_readings(page.locator(".pool .read"), source["summary"]["pools"])
         assert page.locator("[data-mode]").count() == 2, "Only one perspective selector is allowed"
@@ -1345,7 +1367,7 @@ def check(engine, url, store, out, cert, secret):
         check_loading(page, store, out)
         check_pending_controls(page, store)
         expect(page.locator("html")).to_have_class("dark")
-        expect(page.locator(".pool .weekly .quota small")).to_have_text(["剩余"] * 3)
+        expect(page.locator(".pool .weekly .quota small")).to_have_text(["剩余"] * 4)
         expect(page.locator('#device [data-mode="left"]')).to_have_attribute("aria-pressed", "true")
         expect(page.locator(".pool .count")).to_have_count(0)
         check_reset_colors(page)
@@ -1365,6 +1387,16 @@ def check(engine, url, store, out, cert, secret):
                 page.locator("#back").click()
         prefs = set(page.evaluate("Object.keys(localStorage)"))
         assert prefs <= {"qp.theme", "qp.mode", "qp.showCount"}
+        page.locator('.pool[data-provider="opencode-go"]').click()
+        expect(page.locator(".entry")).to_have_count(1)
+        expect(page.locator("#accounts .logo")).to_have_attribute("src", "/opencode.png")
+        expect(page.locator(".entry .owner")).to_have_text("主账号")
+        expect(page.locator(".entry .tier")).to_contain_text("Go · 1×")
+        expect(page.locator(".entry .window")).to_have_count(3)
+        expect(page.locator('.entry .window[data-period="month"]')).to_contain_text("月额度")
+        expect(page.locator('.entry .window[data-period="month"] .amount')).to_contain_text("40%")
+        if phone:
+            page.locator("#back").click()
         page.locator('.pool[data-provider="gemini"]').click()
         if phone:
             expect(page.locator(".heading")).to_contain_text("周额度剩余")
@@ -1437,7 +1469,7 @@ def check(engine, url, store, out, cert, secret):
         assert "@example.org" not in page.content()
         if phone:
             page.locator("#calendar").click()
-        expect(page.locator("#forecast .event")).to_have_count(10)
+        expect(page.locator("#forecast .event")).to_have_count(11)
         store.legacy = True
         page.get_by_role("button", name="设置", exact=True).click()
         expect(page.locator("#shared")).to_contain_text("不支持")
@@ -1459,7 +1491,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-19"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-20"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

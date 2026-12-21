@@ -102,10 +102,11 @@ def check_windows(page, store, out, capture):
 
 def check_reading_notes(page, store, out, capture):
     data = refresh(page)
-    claude, codex, gemini = data["summary"]["pools"]
+    claude, codex, gemini, opencode = data["summary"]["pools"]
     detail = data["details"]["claude"]
     first, cached, missing, normal = detail["accounts"][:4]
     cards = page.locator(".pool")
+    geminiCard = page.locator('.pool[data-provider="gemini"]')
     rows = page.locator(".entry")
     for item in (claude, detail):
         item.update(status="stale", reason=None, issues=[])
@@ -136,8 +137,8 @@ def check_reading_notes(page, store, out, capture):
     gemini.update(status="auth", reason=login["message"], issues=[login])
     replay(page, store, data)
     expect(cards.first.locator(".warning")).to_contain_text(problem["message"])
-    expect(cards.last.locator(".warning")).to_contain_text(login["message"])
-    assert "沿用" in cards.first.inner_text() and "沿用" in cards.last.inner_text()
+    expect(geminiCard.locator(".warning")).to_contain_text(login["message"])
+    assert "沿用" in cards.first.inner_text() and "沿用" in geminiCard.inner_text()
     assert page.locator("#accounts").text_content().count(problem["message"]) == 1
     assert "沿用" in rows.first.inner_text() and "刷新失败" in rows.first.inner_text()
     stamp = rows.first.locator("time.age")
@@ -186,8 +187,8 @@ def check_reading_notes(page, store, out, capture):
 def check_empty_forecasts(page, store, out, capture):
     data = refresh(page)
     data["forecast"]["events"] = []
-    claude, codex, gemini = data["summary"]["pools"]
-    for pool in (claude, codex, gemini):
+    claude, codex, gemini, opencode = data["summary"]["pools"]
+    for pool in (claude, codex, gemini, opencode):
         pool.update(usedPct=0, nextResetAt=None, recoveryPp=None, paceUsedPp=None)
     detail = data["details"]["claude"]
     detail["fable"].update(usedPct=None, nextResetAt=None, events=[], paceUsedPp=None)

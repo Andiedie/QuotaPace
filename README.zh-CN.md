@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center"><strong>还剩多少额度，什么时候重置？</strong><br>
-在浏览器、Mac 菜单栏、iPad 和 Android 桌面查看 Claude、Codex 和 Gemini 的额度与消耗配速；一个共享服务端让各端保持同步。</p>
+在浏览器、Mac 菜单栏、iPad 和 Android 桌面查看 Claude、Codex、Gemini 和 OpenCode Go 的额度与消耗配速；一个共享服务端让各端保持同步。</p>
 
 <p align="center">
   <a href="https://github.com/Andiedie/QuotaPace/actions/workflows/ci.yml"><img alt="macOS CI" src="https://github.com/Andiedie/QuotaPace/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -35,9 +35,9 @@ QuotaPace 由 Web、macOS、iPad、Android 四个客户端和一个共享服务�
 | Android | 原生应用和桌面小组件 | Android 8.0 及以上 | 下载 `QuotaPace-Android-1.1.1-debug.apk`；见 [Android/README.md](Android/README.md) |
 | [服务端](Server/README.md) | 为所有客户端和小组件提供共享快照 | 带 Python 3.9+ 和 Magpie 网关的 Linux 主机 | 按 [`Server/`](Server/README.md) 部署 |
 
-先部署一次 [QuotaPace Server](Server/README.md)，启动时配置一个共享 Token。Web、Mac、iPad 和 Android 都填同一服务器地址与 Token，四端和桌面小组件就会读取同一份快照；网页版可添加到主屏幕。Mac 原有的本机来源继续可用。服务端启用 `QUOTAPACE_MANAGE=1` 后，新的共享 Token 连接可以在四端管理来源和自动刷新时间。Claude、Codex 的账号及额度上限在 Magpie 管理；Gemini CLI 的 5 小时和每周百分比上限在 QuotaPace 的设置中调整。在 Magpie 手动停用的账号不会出现在 QuotaPace。已有只读连接保持原权限。
+先部署一次 [QuotaPace Server](Server/README.md)，启动时配置一个共享 Token。Web、Mac、iPad 和 Android 都填同一服务器地址与 Token，四端和桌面小组件就会读取同一份快照；网页版可添加到主屏幕。Mac 原有的本机来源继续可用。服务端启用 `QUOTAPACE_MANAGE=1` 后，新的共享 Token 连接可以在四端管理来源和自动刷新时间。Claude、Codex 和 OpenCode Go 的账号及额度在 Magpie 管理；Gemini CLI 的 5 小时和每周百分比上限在 QuotaPace 的设置中调整。OpenCode Go 显示 5 小时、7 天和月额度，月额度不是可调上限。在 Magpie 手动停用的账号不会出现在 QuotaPace。已有只读连接保持原权限。
 
-**Gemini 多账号。** 在采集服务器上把 [agys 0.2.0 或更新版本](https://github.com/Andiedie/agys/releases/latest) 和 `agy` 安装在同一目录，用 `agys add work --no-browser` 登录。下一轮采集后，在「设置 → 来源 → Gemini CLI」启用新发现的 Profile，选择套餐，分别设置 5 小时和每周上限。新 Profile 默认关闭。不安装 agys 仍可使用原生账号。[配置与隐私说明](Server/README.md#gemini-profiles)
+**Gemini 多账号。** 在采集服务器上把 [agys 0.2.0 或更新版本](https://github.com/Andiedie/agys/releases/latest) 和 `agy` 安装在同一目录，用 `agys add work --no-browser` 登录。下一轮采集后，在「设置 → 来源 → Gemini CLI」启用新发现的 Profile，选择套餐，分别设置 5 小时和每周上限。新 Profile 默认关闭。不安装 agys 仍可使用原生账号。额度列表中的 agys 账号以 Profile 名加邮箱显示，样式与 Magpie 备注名加邮箱一致；原生 agy 只显示邮箱。[配置与隐私说明](Server/README.md#gemini-profiles)
 
 <p align="center">
   <img width="482" src="docs/images/gemini-accounts.png" alt="Mac 上的 Gemini CLI。原生账号和 agys Profile 可分别启停、选择套餐和设置上限">

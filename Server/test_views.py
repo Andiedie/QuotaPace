@@ -52,6 +52,17 @@ class TestViews(unittest.TestCase):
         self.acc["failed"] = True
         self.assertNotEqual(short().get("status"), "unused")
 
+    def test_unused_week_is_not_an_error(self):
+        self.data["codex"]["accounts"][0]["windows"]["7d"].update(used=0, reset=None)
+        row = summary(self.data, self.now)["pools"][1]
+        self.assertEqual(row["status"], "ok")
+        self.assertEqual(row["issues"], [])
+        self.assertEqual(row["usedPct"], 0)
+        self.assertIsNone(row["expectedUsedPct"])
+        account = detail("codex", self.data, self.now, ["detail"])["accounts"][0]
+        self.assertEqual(account["windows"][0]["status"], "unused")
+        self.assertEqual(account["windows"][0]["issues"], [])
+
     def test_successfully_empty_provider_is_not_an_error(self):
         self.data["claude"] = {"accounts": [], "checked": self.now, "empty": True}
         result = summary(self.data, self.now)["pools"][0]

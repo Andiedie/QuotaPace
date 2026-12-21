@@ -36,7 +36,7 @@ def reading(account, key, now, *, offline=False):
             )
         )
     elif not w["resetAt"]:
-        if key == "5h" and w["rawUsedPct"] == 0:
+        if w["rawUsedPct"] == 0:
             status = (
                 "stale"
                 if offline or account.get("failed") or account.get("cached") or not account.get("read")
@@ -70,8 +70,11 @@ def pool_issues(accounts, metrics, key):
     label = "周额度" if key == "7d" else "Fable"
     rows = [a["windows"].get(key, {}) for a in accounts if key not in a.get("excluded", [])]
     missing = sum(1 for w in rows if w.get("used") is None and not w.get("since"))
+    needs_pace = any(w.get("used") not in (None, 0) or w.get("reset") for w in rows)
     no_reset = sum(
-        1 for w in rows if w.get("used") is not None and not w.get("reset") and not w.get("since")
+        1
+        for w in rows
+        if w.get("used") not in (None, 0) and not w.get("reset") and not w.get("since")
     )
     result = []
     if not rows:
@@ -95,7 +98,9 @@ def pool_issues(accounts, metrics, key):
                 action=True,
             )
         )
-    elif metrics["usedPct"] is None or (metrics["expectedUsedPct"] is None and not no_reset):
+    elif metrics["usedPct"] is None or (
+        metrics["expectedUsedPct"] is None and needs_pace and not no_reset
+    ):
         result.append(
             issue("missing_weight", f"套餐倍率未知，无法合并{label}或配速", ["usage", "pace"], key)
         )

@@ -9,6 +9,7 @@ quotapace
 quotapace claude
 quotapace codex
 quotapace gemini
+quotapace opencode-go
 quotapace calendar
 quotapace --all
 quotapace --all --json
@@ -43,7 +44,7 @@ quotapace calendar --json --hide-email | jq '.events[] | {at, provider, recovery
 | 日历 | `events[]` 按时间排序，`owners` 列出对应账号 |
 | 全部 | `providers[]` 包含全部账号和独立预测，`events[]` 是通用日历 |
 
-`windows` 的键为 `5h`、`7d`、`fable/7d`。每个窗口的 `usedPct`、`remainingPct` 按生效上限折算，`rawUsedPct` 是原始用量，`capPct` 是生效上限。`wallet.quantity` 是有效卡数，`expiries` 中每张无日期的有效卡保留一个 `null`。过期卡排除。未授予钱包权限时 `walletAllowed` 为 `false`。请用 `accountKey` 跨次关联账号，不要依赖表格行号。
+`windows` 的键为 `5h`、`7d`、`fable/7d` 和 `month`（OpenCode Go 月额度）。每个窗口的 `usedPct`、`remainingPct` 按生效上限折算，`rawUsedPct` 是原始用量，`capPct` 是生效上限。`wallet.quantity` 是有效卡数，`expiries` 中每张无日期的有效卡保留一个 `null`。过期卡排除。未授予钱包权限时 `walletAllowed` 为 `false`。请用 `accountKey` 跨次关联账号，不要依赖表格行号。
 
 读取成功返回 0。供应商状态可为 `ok`、`auth`、`missing`、`stale`、`partial`、`estimated`，单账号还可能是 `failed`。遇到个别供应商异常时，仍保留其他供应商的数据。查询整体失败时标准输出为空，错误写到标准错误。退出码 2 表示参数错误，3 表示应用设置或授权不可用，4 表示快照或网络错误，5 表示供应商或账号无法唯一匹配。
 
@@ -51,7 +52,7 @@ quotapace calendar --json --hide-email | jq '.events[] | {at, provider, recovery
 
 `status` 只描述当前对象。查看 `issues[]` 的 `code`、`message`、`affects` 和 `actionRequired`，可选的 `window` 指明额度窗口。单账号查询同时提供 `providerIssues`，方便脚本单独处理来源故障。没有问题时 `issues` 为空数组。
 
-- 成功读取后，5 小时窗口原始用量为零且没有重置时间时，`status` 为 `unused`，用量为 0，配速和重置时间为 `null`。已有时间的零读数照常计算。
+- 成功读取后，窗口原始用量为零且没有重置时间时，`status` 为 `unused`，用量为 0，配速和重置时间为 `null`。已有时间的零读数照常计算。
 - 有消耗但没有重置时间时，`missing_reset_time` 只影响该窗口的配速和预测。重置后等待新的实测值时显示 `estimated`，并保留估算标记。
 - `stale` 可能仅表示读数已超过自动刷新间隔。查看 `refresh_failed`、`source_unavailable`、`login_required` 和 `no_enabled_accounts` 区分刷新失败、来源不可用、需要登录和没有启用账号的情况。不要仅凭 `stale` 触发登录或重试。
 - 账号都在 Magpie 手动停用时，供应商 `status` 为 `missing`，`issues` 包含 `no_enabled_accounts`（没有启用的账号），`accountCount` 为 0。

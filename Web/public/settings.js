@@ -1,7 +1,7 @@
 import { el, span, button, logo, updateNavigation } from './dashboard.js';
 
 const $ = id => document.getElementById(id);
-const providers = {claude:'Claude',codex:'Codex',gemini:'Gemini'};
+const providers = {claude:'Claude',codex:'Codex',gemini:'Gemini','opencode-go':'OpenCode Go'};
 const geminiPlans = {unknown:'套餐未知',pro:'Pro',ultra:'Ultra','ultra-5x':'Ultra 5×','ultra-20x':'Ultra 20×'};
 const geminiStates = {
   ready:'就绪',pending:'等待采集',missing:'未找到配置',empty:'配置为空',unsafe:'配置不安全',
@@ -208,7 +208,7 @@ export function settings(request, reset, sync, snapshot) {
       s.hasKey ? field('清除密钥',clear) : null,field('转发前缀',prefix),field('启用来源',enabled));
     const ids = new Set(s.providers);
     const choices = el('div','chips');
-    for (const id of ['claude','codex']) {
+    for (const id of ['claude','codex','opencode-go']) {
       const choice = chip(id,() => {
         if (ids.has(id)) ids.delete(id); else ids.add(id);
         choice.setAttribute('aria-pressed',ids.has(id));
