@@ -72,6 +72,12 @@ struct Pool {
   var used: Double? { remaining.map { 100 - $0 } }
   var tick: Double? { expected.map { 100 - $0 } }
   var pace: String { paceText(remaining, expected) }
+  init(rows: [Window], remaining: Double?, expected: Double?, events: [Recovery]) {
+    self.rows = rows
+    self.remaining = remaining
+    self.expected = expected
+    self.events = events
+  }
   init(_ input: [Window], now: Date) {
     let items = input.map { $0.current(now) }
     rows = items

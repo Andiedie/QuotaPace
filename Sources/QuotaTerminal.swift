@@ -146,7 +146,6 @@ struct QuotaTerminal {
         ])
       }
       var extra = [String]()
-      if g.hasFable { extra.append("实际可用 " + percent(g.usableFable(now), precise: true)) }
       if s.provider == "codex" && report.walletAllowed {
         let assets = g.wallet(now, emailsHidden: hidden)
         extra += wallet(assets.credits, assets.cards.map(\.1))
@@ -188,7 +187,11 @@ struct QuotaTerminal {
     var rows = [header]
     for row in s.rows {
       let a = row.account
-      let values = keys.map { key in a.windows[key].map { quota(Pool([$0], now: now)) } ?? "—" }
+      let values = keys.map { key -> String in
+        guard let w = a.windows[key] else { return "—" }
+        let p = key == "fable/7d" ? (a.fableColumnPool(now) ?? Pool([w], now: now)) : Pool([w], now: now)
+        return quota(p)
+      }
       let base = (hidden ? [] : [row.code]) + [rowName(row), a.planSummary(s.group.provider)]
       rows.append(base + values + [freshness(a)])
     }
@@ -242,8 +245,9 @@ struct QuotaTerminal {
     if a.windows.isEmpty { out.append("暂无额度读数") }
     for key in QuotaReport.periods {
       guard !a.excluded.contains(key), let w = a.windows[key] else { continue }
-      let p = Pool([w], now: now)
-      let v = p.rows[0]
+      let raw = Pool([w], now: now)
+      let p = key == "fable/7d" ? (a.fableColumnPool(now) ?? raw) : raw
+      let v = raw.rows[0]
       let heading =
         key == "7d" ? "7 天额度" : (key == "5h" ? "5 小时额度" : (key == "month" ? "月额度" : "Fable · 7 天额度"))
       out += ["", paint(heading, "1")]
@@ -255,14 +259,13 @@ struct QuotaTerminal {
         continue
       }
       var extras = [
-        "上限 " + percent(v.cap, precise: true), "原始已用 " + percent(v.used, precise: true),
-        p.tick.map { "匀速应使用 " + percent($0, precise: true) } ?? "",
         "倍率 " + (a.rateLabel(s.group.provider, window: key) ?? "—"),
       ]
-      if key == "fable/7d" {
-        let group = Group(id: s.group.id, accounts: [a])
-        extras.append("实际可用 " + percent(group.usableFable(now), precise: true))
+      if key != "fable/7d" {
+        extras.insert("上限 " + percent(v.cap, precise: true), at: 0)
+        extras.insert("原始已用 " + percent(v.used, precise: true), at: 1)
       }
+      extras.append(p.tick.map { "匀速应使用 " + percent($0, precise: true) } ?? "")
       out += flow(extras)
       if let reset = v.reset {
         out += flow(["重置时间 " + shortDate(reset, now: now), report.timestamp(reset)])

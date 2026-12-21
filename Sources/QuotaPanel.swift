@@ -323,13 +323,7 @@ final class QuotaPanel: NSViewController {
             "刷新 " + source(g) + " · " + prefs.providerName(g.provider))
         }
       } else {
-        let sub = content.text(window, 23, pos + 3, 52, 13, .semibold)
-        if expanded.contains(row) {
-          let left = sub.frame.maxX + 2
-          let usable = "实际可用 " + percent(g.usableFable(now), precise: true)
-          content.text(usable, left, pos + 4, caption.frame.minX - left - 5, 12, .medium, detailInk)
-          hints.append(usable + "（计入通用周额度限制）")
-        }
+        content.text(window, 23, pos + 3, 52, 13, .semibold)
       }
       pos += primary ? 32 : 24
       content.track(p, pos, primary ? 8 : 5, 23, mode: mode)
@@ -524,10 +518,11 @@ final class QuotaPanel: NSViewController {
     for (i, column) in columns.enumerated() {
       let (id, title, pool) = column
       let w = pool.rows[0]
-      let progress = pool.rawProgress
+      let displayPool = id == "fable/7d" ? (a.fableColumnPool(now) ?? pool) : pool
+      let progress = displayPool.rawProgress
       let left = 35 + CGFloat(i) * span
       let right = left + span - gap
-      let value = (pool.estimated ? "≈" : "") + percent(progress?.value(mode), precise: true)
+      let value = (displayPool.estimated ? "≈" : "") + percent(progress?.value(mode), precise: true)
       let pace = progress?.pace(mode) ?? "—"
       let info = a.reading(id, w, offline: g.sourceUnavailable || snap.errors[g.source] != nil)
       let time =
@@ -535,7 +530,7 @@ final class QuotaPanel: NSViewController {
       content.text(title, left, body + 27, 52, 11.5, .medium, detailInk)
       content.text(value, right - 59, body + 25, 59, 13, .semibold, .labelColor, .right, true)
       content.track(
-        pool, body + 43, 5, left, trailing: width - right, mode: mode, accountWindow: id)
+        displayPool, body + 43, 5, left, trailing: width - right, mode: mode, accountWindow: id)
       content.text(time, left, body + 58, 65, 11.5, .regular, detailInk, .left, true)
       hint += "\n\(title) · \(mode.label) \(value)"
       if progress?.value(mode) != nil && progress?.expected(mode) != nil {
@@ -546,7 +541,7 @@ final class QuotaPanel: NSViewController {
         hint += " · " + time
       }
       if let note = info.issues.first { hint += " · " + note.message }
-      if let cap = w.cap, cap < 100 { hint += " · 上限 " + percent(cap, precise: true) }
+      if id != "fable/7d", let cap = w.cap, cap < 100 { hint += " · 上限 " + percent(cap, precise: true) }
       if let date = w.reset { hint += " · " + shortDate(date, now: now, relative: false) + " 重置" }
     }
     if columns.isEmpty { content.text("暂无额度读数", 35, body + 27, 320, 12, .regular, detailInk) }
@@ -575,11 +570,12 @@ final class QuotaPanel: NSViewController {
       field("通用倍率", relativeRate("7d"))
       if a.windows["fable/7d"] != nil { field("Fable 倍率", relativeRate("fable/7d")) }
       field(a.cached ? "缓存时间" : "读数时间", age(a.read, now: now))
-      for (_, title, pool) in columns {
+      for (id, title, pool) in columns {
         let w = pool.rows[0]
         let prefix = columns.count > 1 ? title + " · " : ""
-        field(prefix + "账号上限", percent(w.cap, precise: true))
-        if let expected = pool.rawProgress?.expected(mode) {
+        let displayPool = id == "fable/7d" ? (a.fableColumnPool(now) ?? pool) : pool
+        if id != "fable/7d" { field(prefix + "账号上限", percent(w.cap, precise: true)) }
+        if let expected = displayPool.rawProgress?.expected(mode) {
           field(
             prefix + (mode == .used ? "匀速应使用" : "匀速应剩"),
             percent(expected, precise: true))

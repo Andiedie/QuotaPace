@@ -1214,8 +1214,11 @@ def check(engine, url, store, out, cert, secret):
         expect(codex.locator(".upcoming")).to_have_text("明天 1:00 重置 -17%")
         gemini = page.locator('.pool[data-provider="gemini"] .upcoming time')
         assert gemini.text_content().startswith(("后天 ", "3 天后 ")), gemini.text_content()
-        expect(page.locator("#fable .quota")).to_have_text("已用 28%")
-        expect(page.locator("#fable .pace")).to_have_text("-26%")
+        expect(page.locator("#fable .quota")).to_have_text(f"已用 {int(fable['usedPct'] + 0.5)}%")
+        pace = fable["paceUsedPp"]
+        amount = int(abs(pace) + 0.5)
+        pace_text = "±0%" if amount == 0 else ("+" if pace > 0 else "-") + f"{amount}%"
+        expect(page.locator("#fable .pace")).to_have_text(pace_text)
         if not phone:
             for selector in [".pool", ".entry summary", "#recent .event"]:
                 check_hover(page, selector)
@@ -1289,7 +1292,10 @@ def check(engine, url, store, out, cert, secret):
                 .locator(".tick")
                 .get_attribute("data-at")
             )
-            assert abs(raw - window["capPct"] * window["expectedUsedPct"] / 100) < 0.00001
+            if window["period"] == "fable/7d":
+                assert abs(raw - min(100, max(0, window["effectiveExpectedUsedPct"]))) < 0.00001
+            else:
+                assert abs(raw - window["capPct"] * window["expectedUsedPct"] / 100) < 0.00001
         # Privacy checks trigger new snapshots. First compare pace with its original response.
         page.locator(".entry summary").first.click()
         check_email_privacy(page, store, out)
@@ -1309,8 +1315,7 @@ def check(engine, url, store, out, cert, secret):
         if phone:
             page.locator("#home").click()
         page.locator("#fable").click()
-        usable = source["details"]["claude"]["usableFablePct"]
-        expect(page.locator("#accounts")).to_contain_text(f"可用 {int(usable + 0.5)}%")
+        expect(page.locator("#accounts")).not_to_contain_text("实际可用")
         expect(page.locator(".entry")).to_have_count(7)
         check_quota(page.locator("#accounts .submeter"), fable, "已用")
         check_reset_colors(page)
@@ -1498,7 +1503,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-22"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-23"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

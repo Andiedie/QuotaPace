@@ -146,8 +146,13 @@ class TestViews(unittest.TestCase):
         data = {"claude": {"accounts": rows, "checked": self.now}}
         fable = detail("claude", data, self.now, ["detail"])["fable"]
         self.assertIn("events", fable)
-        self.assertEqual([e["recoveryPp"] for e in fable["events"]], [17, 50])
-        self.assertEqual(fable["events"][0]["at"], iso(self.now + 1800))
+        self.assertEqual(
+            [e["at"] for e in fable["events"]], [iso(self.now + t) for t in (600, 1800, 3600)]
+        )
+        self.assertEqual(len(fable["events"]), 3)
+        self.assertAlmostEqual(fable["events"][0]["recoveryPp"], 10.011494252873561)
+        self.assertEqual([round(e["recoveryPp"], 6) for e in fable["events"][1:]], [17, 50])
+        self.assertEqual(fable["events"][0]["at"], iso(self.now + 600))
         self.assertEqual(fable["events"][0]["recoveryPp"], fable["recoveryPp"])
         events = forecast(data, self.now)["events"]
         self.assertEqual([e["at"] for e in events], [iso(self.now + 600)])
@@ -289,9 +294,50 @@ class TestViews(unittest.TestCase):
 
     def test_shared_fable(self):
         self.acc["windows"]["fable/7d"] = {"used": 10, "cap": 100, "weight": 5, "reset": self.now + 1}
-        self.assertEqual(
-            detail("claude", {"claude": self.data["codex"]}, self.now, [])["usableFablePct"], 40
-        )
+        result = detail("claude", {"claude": self.data["codex"]}, self.now, [])
+        self.assertAlmostEqual(result["usableFablePct"], 80)
+        self.assertAlmostEqual(result["fable"]["usedPct"], 20)
+        metrics = result["accounts"][0]["windows"][-1]
+        self.assertAlmostEqual(metrics["effectiveUsedPct"], 20)
+        self.assertAlmostEqual(metrics["effectiveRemainingPct"], 80)
+
+    def test_effective_fable_uses_each_accounts_weekly_headroom(self):
+        def account(uid, fable_used, weekly_used):
+            return {
+                "id": uid,
+                "plan": "ultra",
+                "read": self.now,
+                "windows": {
+                    "7d": {"used": weekly_used, "cap": 100, "weight": 10, "reset": self.now + 3600},
+                    "fable/7d": {
+                        "used": fable_used,
+                        "cap": 100,
+                        "weight": 5,
+                        "reset": self.now + 3600,
+                    },
+                },
+            }
+
+        data = {
+            "claude": {
+                "accounts": [
+                    account("a", 25, 80),
+                    account("b", 100, 100),
+                ],
+                "checked": self.now,
+            }
+        }
+        result = detail("claude", data, self.now, ["detail"])
+        # a: used 125, usable min(375, 200)=200 -> effective 325
+        # b: used 500, usable 0 -> effective 500; total used 625, effective 825
+        self.assertAlmostEqual(result["fable"]["usedPct"], 625 / 825 * 100)
+        self.assertAlmostEqual(result["usableFablePct"], 200 / 825 * 100)
+        first = next(w for w in result["accounts"][0]["windows"] if w["period"] == "fable/7d")
+        self.assertAlmostEqual(first["effectiveUsedPct"], 125 / 325 * 100)
+        self.assertAlmostEqual(first["effectiveRemainingPct"], 200 / 325 * 100)
+        second = next(w for w in result["accounts"][1]["windows"] if w["period"] == "fable/7d")
+        self.assertAlmostEqual(second["effectiveUsedPct"], 100)
+        self.assertAlmostEqual(second["effectiveRemainingPct"], 0)
 
     def test_invite_is_atomic_and_expires(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -143,21 +143,21 @@ struct QuotaReport {
     var windows = JSON()
     for key in Self.periods {
       guard !a.excluded.contains(key), let original = a.windows[key] else { continue }
-      let pool = Pool([original], now: now)
-      let w = pool.rows[0]
+      let raw = Pool([original], now: now)
+      let rawWindow = raw.rows[0]
+      let pool = key == "fable/7d" ? (a.fableColumnPool(now) ?? raw) : raw
       var metrics = measures(pool)
-      let state = a.reading(key, w, offline: section.failed || section.group.sourceUnavailable)
+      let state = a.reading(key, rawWindow, offline: section.failed || section.group.sourceUnavailable)
       metrics["status"] = state.status
       metrics["issues"] = state.issues.map(\.json)
-      metrics["rawUsedPct"] = value(w.used)
-      metrics["capPct"] = value(w.cap)
-      metrics["weight"] = value(w.weight)
+      metrics["rawUsedPct"] = value(rawWindow.used)
+      metrics["capPct"] = value(rawWindow.cap)
+      metrics["weight"] = value(rawWindow.weight)
       metrics["weightEstimated"] =
         a.rateLabel(section.group.provider, window: key)?.hasPrefix("≈") ?? false
-      metrics["resetAt"] = date(w.reset)
+      metrics["resetAt"] = date(rawWindow.reset)
       if key == "fable/7d" {
-        metrics["usableFablePct"] = value(
-          Group(id: section.group.id, accounts: [a]).usableFable(now))
+        metrics["usableFablePct"] = value(a.fableProgress(now)?.remaining)
       }
       windows[key] = metrics
     }

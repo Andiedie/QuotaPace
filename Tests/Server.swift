@@ -610,10 +610,12 @@ import Foundation
         }
         expect(branded(panel.view), "app icon and name at top left of account details")
         let labels = views(panel.view).compactMap { ($0 as? NSTextField)?.stringValue }
-        expect(labels.contains("Codex") && labels.contains("Gemini") && labels.contains("76%"), "server overview")
+        expect(labels.contains("Codex") && labels.contains("Gemini")
+            && labels.contains(percent(claude.pool(ref, "fable/7d").remaining)),
+               "server overview")
         let meters = views(panel.view).compactMap { $0 as? Meter }
-        expect(meters.first?.used == 60 && labels.contains("Fable") && labels.contains("实际可用 40%"),
-               "common weekly allowance precedes Fable, whose usable amount respects both caps")
+        expect(meters.first?.used == 60 && labels.contains("Fable") && !labels.contains { $0.contains("实际可用") },
+               "common weekly allowance precedes Fable, whose effective usage respects both caps")
         expect(labels.contains("刚刚") && labels.contains { $0.hasSuffix(" 重置 +60%") }
                && !labels.contains { $0.contains("→") }, "relative observation and signed recovery")
         let actions = views(panel.view).compactMap { $0 as? TapButton }.filter { !($0 is RowButton) }
@@ -650,8 +652,8 @@ import Foundation
             expect(false, "deny failed secret storage")
         } catch {
             expect(board.prefs.server == nil && store.isEmpty, "key write failure preserves local mode")
-            expect(error.localizedDescription.contains("钥匙串") && error.localizedDescription.contains("重试"),
-                   "keychain failure allows retry with the same token")
+            expect(error.localizedDescription.contains("quotapace") && error.localizedDescription.contains("重试"),
+                   "credential file failure allows retry with the same token")
         }
         writable = true
         let snapshotBody = String(decoding: try JSONEncoder().encode(remote), as: UTF8.self)
@@ -756,7 +758,7 @@ import Foundation
         expect(fields[1].accessibilityLabel() == "Token" && fields[1].placeholderString?.contains("区分大小写") == true,
                "accessible token field explains case sensitivity")
         let hints = textFields().filter { !$0.isEditable && $0.stringValue.contains("Token") }
-        expect(hints.contains { $0.stringValue == "Token" } && hints.contains { $0.stringValue.contains("钥匙串") }
+        expect(hints.contains { $0.stringValue == "Token" } && hints.contains { $0.stringValue.contains("~/.config/quotapace") }
                && hints.allSatisfy { $0.frame.width >= ($0.cell?.cellSize.width ?? 0) }, "visible token and storage hints fit")
         fields[0].stringValue = address
         fields[1].stringValue = sharedToken

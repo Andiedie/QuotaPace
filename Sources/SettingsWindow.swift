@@ -226,7 +226,7 @@ final class SettingsWindow: NSWindowController {
         tokenField.cell?.isScrollable = true
         root.addSubview(tokenField)
         sharedTokenField = tokenField
-        root.text("Token 仅用于本次连接，设备凭据保存在钥匙串中。", 26, 260, 454, 12, .regular, .secondaryLabelColor)
+        root.text("Token 仅用于本次连接，设备凭据保存在 ~/.config/quotapace。", 26, 260, 454, 12, .regular, .secondaryLabelColor)
         let status = root.text("", 26, 309, 454, 13, .regular, .systemRed)
         status.maximumNumberOfLines = 3
         status.lineBreakMode = .byWordWrapping
@@ -589,7 +589,7 @@ final class SettingsWindow: NSWindowController {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         if s.hasKey && !Keys.set(s.id, "") {
             let error = NSAlert()
-            error.messageText = "未能移除钥匙串条目，来源已保留。"
+            error.messageText = "未能移除密钥文件，来源已保留。"
             error.runModal()
             return
         }
@@ -601,7 +601,7 @@ final class SettingsWindow: NSWindowController {
         let form = Surface(frame: NSRect(x: 0, y: 0, width: 398, height: 299))
         let dialog = NSAlert()
         dialog.messageText = original == nil ? "添加 Magpie 来源" : "编辑 Magpie 来源"
-        dialog.informativeText = "远端使用 HTTPS。密钥仅存于 macOS 钥匙串。"
+        dialog.informativeText = "远端使用 HTTPS。密钥保存在 ~/.config/quotapace。"
         func field(_ label: String, _ value: String, _ placeholder: String, _ y: CGFloat, secure: Bool = false)
             -> NSTextField
         {
@@ -678,7 +678,7 @@ final class SettingsWindow: NSWindowController {
             }
             if erase || !secret.isEmpty {
                 guard Keys.set(s.id, secret) else {
-                    notice.stringValue = "未能写入钥匙串，请重试。"
+                    notice.stringValue = "未能写入密钥文件，请重试。"
                     continue
                 }
                 s.hasKey = !secret.isEmpty

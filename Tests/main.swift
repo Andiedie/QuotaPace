@@ -542,8 +542,8 @@ check(
 let snapshotID = UUID().uuidString
 let mockValue = "synthetic-" + UUID().uuidString
 check(
-  Keys.set(snapshotID, mockValue) && Keys.get(snapshotID) == mockValue, "scratch keychain readback")
-check(Keys.set(snapshotID, "") && Keys.get(snapshotID) == nil, "scratch keychain cleanup")
+  Keys.set(snapshotID, mockValue) && Keys.get(snapshotID) == mockValue, "scratch secret file readback")
+check(Keys.set(snapshotID, "") && Keys.get(snapshotID) == nil, "scratch secret file cleanup")
 let notReady = NSRect.zero
 check(
   !Dashboard.canAnchor(notReady) && Dashboard.canAnchor(NSRect(x: 0, y: 0, width: 96, height: 22)),
@@ -1297,9 +1297,7 @@ do {
     now: multiNow)
   let row = rowFor(multi.alias)
   check(!labelText().contains { $0.contains("上限内") || $0 == "账号明细" }, "no redundant captions")
-  check(
-    labelText().contains("实际可用 " + percent(multiGroup.usableFable(multiNow), precise: true)),
-    "retain effective Fable capacity")
+  check(!labelText().contains { $0.contains("实际可用") }, "no nominal Fable caption")
   check(
     labelText().contains("通用 · 未来 7 天自然重置") && labelText().contains("Fable · 未来 7 天自然重置"),
     "separate forecasts share the single Claude detail")
@@ -1312,16 +1310,18 @@ do {
       && zip(bars, bars.dropFirst()).allSatisfy { $0.frame.maxX + 8 < $1.frame.minX },
     "distinct horizontal meters")
   check(
-    bars.map(\.cap) == [60, 80, 80] && bars.map(\.used) == [24, 40, 30] && bars.first?.tick == 24,
-    "purple cap and individual budget position per window")
+    bars.map(\.cap) == [60, 80, nil] && bars.map(\.used) == [24, 40, 37.5] && bars.first?.tick == 24,
+    "purple caps on nominal windows and effective Fable progress per window")
+  let fableRemaining = multiGroup.pool(multiNow, "fable/7d").remaining
   check(
-    ["5h", "7d", "Fable 7d", "76%", "60%", "70%"].allSatisfy(rowText(row).contains),
-    "every bar has a label and full-window percentage")
+    ["5h", "7d", "Fable 7d", "76%", "60%", percent(fableRemaining, precise: true)]
+      .allSatisfy(rowText(row).contains),
+    "every bar has a label and effective Fable percentage")
   check(
     row.toolTip?.contains("5h · 剩余 76%") == true
       && row.toolTip?.contains("7d · 剩余 60%") == true
-      && row.toolTip?.contains("Fable 7d · 剩余 70%") == true,
-    "tooltips also use the full-window scale")
+      && row.toolTip?.contains("Fable 7d · 剩余 " + percent(fableRemaining, precise: true)) == true,
+    "tooltips also use the effective Fable scale")
   check(rowText(row).contains("Max · 5×"), "general plan label stays stable in the combined list")
   check(
     row.toolTip?.contains("Fable 7d · 倍率 2.5×") == true,

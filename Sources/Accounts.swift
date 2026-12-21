@@ -360,23 +360,14 @@ struct Group: Codable {
     return [identity.name, identity.detail].compactMap { $0 }.joined(separator: "  ")
   }
   func pool(_ now: Date, _ key: String = "7d") -> Pool {
-    Pool(
+    if key == "fable/7d" { return fablePool(now) }
+    return Pool(
       accounts.filter { !$0.excluded.contains(key) }.map { a in
         a.windows[key] ?? Window(id: a.id, weight: nil, cap: nil, used: nil, reset: nil)
       }, now: now)
   }
   func usableFable(_ now: Date) -> Double? {
-    let rows = pool(now, "fable/7d").rows
-    var total = 0.0
-    var left = 0.0
-    for f in rows {
-      guard let w = accounts.first(where: { $0.id == f.id })?.windows["7d"]?.current(now),
-        let fc = f.capacity, let wc = w.capacity, let fl = f.remaining, let wl = w.remaining
-      else { return nil }
-      total += fc
-      left += min(fc * fl, wc * wl)
-    }
-    return total > 0 ? left / total : nil
+    fablePool(now).remaining
   }
   func wallet(_ now: Date, emailsHidden: Bool = false) -> Wallet {
     let total = accounts.compactMap(\.credits).reduce(Decimal(0), +)

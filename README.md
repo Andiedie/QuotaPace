@@ -139,7 +139,7 @@ Sync reads the latest stored measurements. Set one age threshold for automatic r
 
 On all four clients, account details show Magpie remarks before email addresses by default: the remark is emphasized and the mailbox follows in muted text, while accounts without a remark still show the mailbox. Before sharing your screen, select the eye in the toolbar to replace remarks, addresses and account labels with temporary numbers together. The same account keeps its number in the full list and in Fable. Select the crossed-out eye to show both again. The choice applies to the current browser tab or app session. Quotas, plans and balances remain visible.
 
-Private server snapshots include remarks, email addresses, usage, balances and expiry dates. Local Mac snapshots omit emails and card IDs but keep remarks for local display. The server stores gateway keys for managed sources. Local mode uses macOS Keychain.
+Private server snapshots include remarks, email addresses, usage, balances and expiry dates. Local Mac snapshots omit emails and card IDs but keep remarks for local display. The server stores gateway keys for managed sources. Local mode stores its device credential and gateway keys in `~/.config/quotapace/secrets.json` with owner-only permissions (`0600`, directory `0700`).
 
 [Report a problem](https://github.com/Andiedie/QuotaPace/issues/new?template=bug_report.md) or [suggest a feature](https://github.com/Andiedie/QuotaPace/issues/new) in English or Chinese. Include your platform, device and app versions, what you did and what you expected to see. Please use fictional numbers and leave out keys, gateway addresses, configuration files and snapshots.
 

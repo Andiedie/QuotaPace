@@ -1,6 +1,16 @@
 """Serve all views from a single private snapshot. Account emails belong only in authorized detail responses."""
 
-from quota import LABELS, PERIODS, digest, iso, number, pool, window
+from quota import (
+    LABELS,
+    PERIODS,
+    digest,
+    fable_account_metrics,
+    fable_pool,
+    iso,
+    number,
+    pool,
+    window,
+)
 
 
 def issue(code, message, affects, period=None, *, action=False):
@@ -72,9 +82,7 @@ def pool_issues(accounts, metrics, key):
     missing = sum(1 for w in rows if w.get("used") is None and not w.get("since"))
     needs_pace = any(w.get("used") not in (None, 0) or w.get("reset") for w in rows)
     no_reset = sum(
-        1
-        for w in rows
-        if w.get("used") not in (None, 0) and not w.get("reset") and not w.get("since")
+        1 for w in rows if w.get("used") not in (None, 0) and not w.get("reset") and not w.get("since")
     )
     result = []
     if not rows:
@@ -265,8 +273,6 @@ def detail(p, data, now, scopes):
     entries = record.get("accounts", [])
     accounts = []
     wallets = [] if p == "codex" and "wallet" in scopes else None
-    left = total = 0
-    known = True
     for a in entries:
         ws = [
             reading(a, k, now, offline=bool(record.get("error")))
@@ -292,20 +298,14 @@ def detail(p, data, now, scopes):
             wallets.append(wallet)
             if "detail" in scopes:
                 accounts[-1]["wallet"] = wallet
-        by_key = {w["period"]: w for w in ws}
-        if p == "claude" and "fable/7d" not in a.get("excluded", []):
-            f, w = by_key.get("fable/7d", {}), by_key.get("7d", {})
-            if all(
-                x.get("weight") and x.get("capPct") and x.get("usedPct") is not None for x in (f, w)
-            ):
-                fc, wc = [x["capPct"] * x["weight"] for x in (f, w)]
-                total += fc
-                left += min(fc * (100 - f["usedPct"]), wc * (100 - w["usedPct"]))
-            else:
-                known = False
+        if p == "claude":
+            effective = fable_account_metrics(a, now)
+            for w in ws:
+                if w["period"] == "fable/7d":
+                    w.update(effective)
     fable = None
     if p == "claude" and any("fable/7d" in a.get("windows", {}) for a in entries):
-        fable = pool(entries, now, "fable/7d")
+        fable = fable_pool(entries, now)
         fable["issues"] = pool_issues(entries, fable, "fable/7d")
     return dict(
         fable=fable,
@@ -314,7 +314,7 @@ def detail(p, data, now, scopes):
         accounts=accounts,
         wallet=pooled_wallet(wallets) if wallets is not None else None,
         **state(record, now)[0],
-        usableFablePct=left / total if known and total else None,
+        usableFablePct=fable.get("remainingPct") if fable else None,
     )
 
 

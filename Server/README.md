@@ -75,7 +75,7 @@ HTTP 服务每次启动时先读取环境变量 `QUOTAPACE_TOKEN`。未设置时
 
 ### Claude 重置预测
 
-`GET /v1/pools/claude` 和 `/web/data` 的 `details.claude` 在有 Fable 读数时返回 `fable.events`。每项含 `at`、`recoveryPp` 和 `afterUsedPct`，按七天内的重置时间升序排列。`/v1/forecast` 只汇集各供应商的通用额度事件。客户端按 `recoveryPp` 显示变化量。连接旧服务器时，如缺少 `fable.events`，可用 `fable.nextResetAt` 和 `fable.recoveryPp` 显示下一次重置。
+`GET /v1/pools/claude` 和 `/web/data` 的 `details.claude` 在有 Fable 读数时返回 `fable.events`。Fable 的 `usedPct`、`remainingPct`、`expectedUsedPct`、`paceUsedPp` 和 `events` 使用有效额度：逐账号已用 Fable 容量加上 Fable 剩余与通用周剩余中的较小值；`usableFablePct` 是有效剩余比例。账号窗口另含 `effectiveUsedPct`、`effectiveRemainingPct`、`effectiveExpectedUsedPct` 和 `effectivePaceUsedPp`。每项事件含 `at`、`recoveryPp` 和 `afterUsedPct`，按七天内的重置时间升序排列，只在重置后真实可用余量增加时出现。`/v1/forecast` 只汇集各供应商的通用额度事件。客户端按 `recoveryPp` 显示变化量。连接旧服务器时，如缺少 `fable.events`，可用 `fable.nextResetAt` 和 `fable.recoveryPp` 显示下一次重置。
 
 ### Codex 账号钱包
 

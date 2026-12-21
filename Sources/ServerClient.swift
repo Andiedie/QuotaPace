@@ -1,6 +1,6 @@
 import Foundation
 
-// Only this non-secret reference is persisted. Each pairing has its own Keychain item,
+// Only this non-secret reference is persisted. Each pairing has its own private-file entry,
 // bound to the exact base URL even if someone later edits the preferences file.
 struct ServerLink: Codable, Equatable {
     let address: String
@@ -14,7 +14,7 @@ struct ServerKeys {
     let load: (String) -> String?
     let save: (String, String) -> Bool
     private static let service = "fun.ssoo.QuotaPace.server"
-    static let keychain = ServerKeys(
+    static let saved = ServerKeys(
         load: { Keys.get($0, service: service) }, save: { Keys.set($0, $1, service: service) })
 }
 
@@ -89,7 +89,7 @@ final class ServerClient {
 
     func collect(_ link: ServerLink, keys: ServerKeys, previous: Snapshot) async -> Outcome {
         do {
-            guard let token = keys.load(link.keyID) else { throw AccessError("无法读取钥匙串，请解锁或重新连接。") }
+            guard let token = keys.load(link.keyID) else { throw AccessError("无法读取设备凭据，请重新连接。") }
             try Task.checkCancellation()
             let snapshot = try await read(link, token: token)
             return Outcome(snapshot: snapshot, serverMessage: snapshot.errors["local"] ?? "已同步服务器读数")

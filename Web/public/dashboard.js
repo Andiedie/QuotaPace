@@ -137,7 +137,7 @@ function hasFable(d) {
 }
 function fableMeter(d) {
   const f = d.fable;
-  const name = span('name','Fable',span('usable','实际可用 ' + value(d.usableFablePct)));
+  const name = span('name','Fable');
   const node = span('submeter',span('line',name,f ? quota(f) : null));
   if (f) node.append(track(f.usedPct,f.expectedUsedPct),span('meta',pace(f.paceUsedPp),upcoming(f)));
   return node;
@@ -221,7 +221,7 @@ function pool(p, d, select, view, counts, funds) {
   return block;
 }
 function windowTrack(w) {
-  return track(w?.displayUsed, w?.displayExpected, w?.capPct);
+  return track(w?.displayUsed, w?.displayExpected, w?.effective ? null : w?.capPct);
 }
 function fullWindowUsed(w, unused) {
   if (unused) return 0;
@@ -335,19 +335,31 @@ function cardRow(card, index) {
 }
 function displayWindow(w, account) {
   const estimated = w.estimated || w.status === 'estimated';
-  const unused = w.rawUsedPct === 0 && w.resetAt == null &&
-    !estimated && !account.failed && !account.cached && (!w.status || w.status === 'unused');
+  const effective = w.period === 'fable/7d' && Object.hasOwn(w, 'effectiveUsedPct');
+  const unused = effective
+    ? w.effectiveUsedPct === 0 && w.rawUsedPct === 0 && w.resetAt == null &&
+      !estimated && !account.failed && !account.cached && (!w.status || w.status === 'unused')
+    : w.rawUsedPct === 0 && w.resetAt == null &&
+      !estimated && !account.failed && !account.cached && (!w.status || w.status === 'unused');
   const resetAt = known(Date.parse(w.resetAt)) ? w.resetAt : null;
   const notes = [...issues(w), ...issues(account).filter(i => i.window === w.period)];
   let note = primaryIssue(notes)?.message;
   if (estimated) note ||= '重置后估算';
+  else if (effective && !known(w.effectiveUsedPct) && known(w.rawUsedPct)) note ||= '缺少通用周额度，无法计算有效额度';
   else if (!known(w.usedPct) && !unused) note ||= known(w.rawUsedPct) ? '无法计算额度比例' : '未返回用量';
   else if (!resetAt && w.rawUsedPct > 0) note = '未返回重置时间，暂时无法计算配速';
-  const displayUsed = fullWindowUsed(w, unused);
-  const displayExpected = fullWindowExpected(w, resetAt, displayUsed);
-  const displayPace = known(displayUsed) && known(displayExpected) ? displayUsed - displayExpected : null;
-  return {...w,estimated,unused,note,resetAt,usedPct:unused ? 0 : w.usedPct,
-    expectedUsedPct:resetAt && known(w.usedPct) ? w.expectedUsedPct : null,
+  const displayUsed = effective
+    ? (known(w.effectiveUsedPct) ? Math.min(100, Math.max(0, w.effectiveUsedPct)) : null)
+    : fullWindowUsed(w, unused);
+  const displayExpected = effective
+    ? (known(w.effectiveExpectedUsedPct) ? Math.min(100, Math.max(0, w.effectiveExpectedUsedPct)) : null)
+    : fullWindowExpected(w, resetAt, displayUsed);
+  const displayPace = effective
+    ? (known(w.effectivePaceUsedPp) ? w.effectivePaceUsedPp : null)
+    : known(displayUsed) && known(displayExpected) ? displayUsed - displayExpected : null;
+  return {...w,estimated,effective,unused,note,resetAt,
+    usedPct:effective ? w.effectiveUsedPct : unused ? 0 : w.usedPct,
+    expectedUsedPct:effective ? w.effectiveExpectedUsedPct : resetAt && known(w.usedPct) ? w.expectedUsedPct : null,
     displayUsed,displayExpected,displayPace};
 }
 function accountWindow(w) {
@@ -379,9 +391,9 @@ function account(a, number, funds) {
     if (!week && w.period === '7d') continue;
     const hints = [];
     if (known(w.weight)) hints.push(`${w.weight}×`);
-    if (known(w.capPct)) {
-      if (w.capPct < 100) hints.push(`原始已用 ${value(w.rawUsedPct)}`);
+    if (!w.effective && known(w.capPct)) {
       hints.push(`上限 ${value(w.capPct)}`);
+      if (w.capPct < 100) hints.unshift(`原始已用 ${value(w.rawUsedPct)}`);
     }
     if (known(w.displayExpected)) hints.push(`匀速${perspective()} ${pct(w.displayExpected)}`);
     more.append(el('div','breakdown',span('period',periods[w.period] || w.period),

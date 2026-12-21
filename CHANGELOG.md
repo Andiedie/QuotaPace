@@ -1,5 +1,10 @@
 # 更新记录
 
+## QuotaPace 1.8.1
+
+- 供应商展示不使用未换算的名义 Fable 百分比；Fable 的进度条、百分比、配速和重置变化都按「已用 Fable 容量 + 当前真实可用余量」这一有效额度计算，替代旧版并列显示的名义额度与实际可用说明。`usableFablePct` 保留为有效剩余比例；账号窗口新增 `effectiveUsedPct`、`effectiveRemainingPct`、`effectiveExpectedUsedPct` 和 `effectivePaceUsedPp`。只有重置后真实可用额度增加时才生成 Fable 恢复事件；Fable 与通用周的重置时间不同时分别模拟。
+- macOS 将服务器设备凭据和 Magpie 网关密钥保存到 `$XDG_CONFIG_HOME/quotapace/`（默认 `~/.config/quotapace/`）的私有文件中，不再使用钥匙串，因此重新安装应用不需要再次批准钥匙串访问。旧钥匙串条目只用于一次性迁移。
+
 ## QuotaPace 1.8.0
 
 - 新增 OpenCode Go 订阅：QuotaPace 从 Magpie 读取 OpenCode Go 的 5 小时、7 天和月额度，Web 与 macOS 已支持。月额度显示为第三个窗口；未知套餐时不再出现多余的缺省提示。

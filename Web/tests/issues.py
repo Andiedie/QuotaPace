@@ -102,7 +102,7 @@ def check_windows(page, store, out, capture):
 
 def check_reading_notes(page, store, out, capture):
     data = refresh(page)
-    claude, codex, gemini, opencode = data["summary"]["pools"]
+    claude, codex, gemini, _opencode = data["summary"]["pools"]
     detail = data["details"]["claude"]
     first, cached, missing, normal = detail["accounts"][:4]
     cards = page.locator(".pool")

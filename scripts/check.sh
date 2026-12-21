@@ -1,12 +1,12 @@
 #!/bin/sh
 # The default suite uses synthetic quota cards, an ephemeral loopback server,
-# and one temporary Keychain item. Do not run Live or Render in CI.
+# a scratch XDG directory and synthetic secret values. Do not run Live or Render in CI.
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
 XDG_CONFIG_HOME=$(mktemp -d "${TMPDIR:-$PWD/build}/quotapace-test.XXXXXX")
 export XDG_CONFIG_HOME
-trap 'rmdir "$XDG_CONFIG_HOME"' EXIT
+trap 'rm -rf "$XDG_CONFIG_HOME"' EXIT
 /usr/bin/python3 -B Tests/test_metadata.py
 /usr/bin/python3 -B Tests/test_bundle.py
 sh test.sh

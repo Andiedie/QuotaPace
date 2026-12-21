@@ -289,7 +289,7 @@ import QuartzCore
         verify(board.expanded.isEmpty, "card summary closes Codex")
         tap("Claude · ", reading: "Fable")
         verify(board.expanded == [.provider(claude)], "Fable expands Claude")
-        verify(titles().contains { $0.hasPrefix("实际可用") }, "Fable allowance in Claude")
+        verify(!titles().contains { $0.hasPrefix("实际可用") }, "Fable effective allowance in Claude")
         checkAccountList(claude, "7d + Fable")
         root.layoutSubtreeIfNeeded()
         guard let scroll = all(root).compactMap({ $0 as? NSScrollView }).first, let doc = scroll.documentView

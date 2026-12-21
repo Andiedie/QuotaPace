@@ -45,7 +45,7 @@ def timepoint(value):
                 digits += ch
                 rest = rest[1:]
             else:
-                rest = fraction[len(digits):]
+                rest = fraction[len(digits) :]
                 break
         if len(digits) > 6:
             text = head + "." + digits[:6] + rest
@@ -374,4 +374,170 @@ def pool(accounts, now, key="7d"):
         "nextResetAt": event.get("at"),
         "recoveryPp": event.get("recoveryPp"),
         "afterUsedPct": event.get("afterUsedPct"),
+    }
+
+
+def _fable_units(account, now, *, reset_fable=False, reset_weekly=False):
+    """Return one account's usable Fable capacity in the shared weekly units."""
+    fable_raw = account.get("windows", {}).get("fable/7d")
+    weekly_raw = account.get("windows", {}).get("7d")
+    if not fable_raw or not weekly_raw:
+        return None
+    fable = window(fable_raw, "fable/7d", now)
+    weekly = window(weekly_raw, "7d", now)
+    if not all(
+        x.get("weight") and x.get("capPct") and x.get("usedPct") is not None for x in (fable, weekly)
+    ):
+        return None
+    fc = fable["capPct"] * fable["weight"]
+    wc = weekly["capPct"] * weekly["weight"]
+    fu = 0 if reset_fable else fable["usedPct"]
+    wu = 0 if reset_weekly else weekly["usedPct"]
+    used = fc * fu / 100
+    usable = min(fc * (100 - fu) / 100, wc * (100 - wu) / 100)
+    reset = timepoint(fable["resetAt"])
+    tick = min(100.0, max(0.0, 100.0 - (reset - now) * 100.0 / WEEK)) if reset else None
+    return {
+        "id": account["id"],
+        "fable": fable,
+        "weekly": weekly,
+        "usedUnits": used,
+        "usableUnits": usable,
+        "effectiveUnits": used + usable,
+        "fableReset": reset,
+        "weeklyReset": timepoint(weekly["resetAt"]),
+        "tick": tick,
+        "estimated": fable["estimated"] or weekly["estimated"],
+    }
+
+
+def _fable_totals(states):
+    used = sum(s["usedUnits"] for s in states)
+    usable = sum(s["usableUnits"] for s in states)
+    effective = used + usable
+    if effective <= 0:
+        return used, usable, effective, None
+    return used, usable, effective, used * 100.0 / effective
+
+
+def _fable_expected(states, total):
+    measured = [s for s in states if s["effectiveUnits"] > 0]
+    if total <= 0 or not measured or any(s["tick"] is None for s in measured):
+        return None
+    return sum(s["tick"] * s["effectiveUnits"] for s in measured) / total
+
+
+def fable_pool(accounts, now):
+    """Fable metrics in effective capacity: Fable used plus headroom shared with the week.
+
+    The effective capacity is per account (used Fable + min(Fable remaining,
+    weekly remaining)) and only then aggregated. Raw nominal Fable percentages
+    are intentionally not averaged here.
+    """
+    entries = [a for a in accounts if "fable/7d" not in a.get("excluded", [])]
+    states = [_fable_units(a, now) for a in entries]
+    if not entries:
+        return {
+            "usedPct": None,
+            "remainingPct": None,
+            "expectedUsedPct": None,
+            "paceUsedPp": None,
+            "estimated": False,
+            "events": [],
+            "nextResetAt": None,
+            "recoveryPp": None,
+            "afterUsedPct": None,
+        }
+    if any(s is None for s in states):
+        return {
+            "usedPct": None,
+            "remainingPct": None,
+            "expectedUsedPct": None,
+            "paceUsedPp": None,
+            "estimated": False,
+            "events": [],
+            "nextResetAt": None,
+            "recoveryPp": None,
+            "afterUsedPct": None,
+        }
+    _, usable, effective, used_pct = _fable_totals(states)
+    shown_used = used_pct if used_pct is not None else 100.0
+    shown_remaining = 100.0 - shown_used if used_pct is not None else 0.0
+    expected = _fable_expected(states, effective)
+    pace = shown_used - expected if expected is not None else None
+    times = sorted(
+        {t for s in states for t in (s["fableReset"], s["weeklyReset"]) if t and now < t <= now + WEEK}
+    )
+    done_fable, done_weekly = set(), set()
+    events = []
+    previous_used = used_pct
+    previous_usable = usable
+    for t in times:
+        for s in states:
+            if s["fableReset"] == t:
+                done_fable.add(s["id"])
+            if s["weeklyReset"] == t:
+                done_weekly.add(s["id"])
+        updated = []
+        for account, base in zip(entries, states):
+            updated.append(
+                _fable_units(
+                    account,
+                    now,
+                    reset_fable=account["id"] in done_fable,
+                    reset_weekly=account["id"] in done_weekly,
+                )
+            )
+        if any(s is None for s in updated):
+            continue
+        _, next_usable, _next_effective, next_used = _fable_totals(updated)
+        gain = (
+            previous_used - next_used if previous_used is not None and next_used is not None else None
+        )
+        if next_usable > previous_usable + 1e-9 and gain is not None and gain > 0:
+            events.append(
+                {
+                    "at": iso(t),
+                    "recoveryPp": gain,
+                    "afterUsedPct": next_used,
+                }
+            )
+        previous_usable = next_usable
+        previous_used = next_used
+    event = events[0] if events else {}
+    return {
+        "usedPct": shown_used,
+        "remainingPct": shown_remaining,
+        "expectedUsedPct": expected,
+        "paceUsedPp": pace,
+        "estimated": any(s["estimated"] for s in states),
+        "events": events,
+        "nextResetAt": event.get("at"),
+        "recoveryPp": event.get("recoveryPp"),
+        "afterUsedPct": event.get("afterUsedPct"),
+    }
+
+
+def fable_account_metrics(account, now):
+    """Effective Fable values for one account row."""
+    state = _fable_units(account, now)
+    if state is None:
+        return {
+            "effectiveUsedPct": None,
+            "effectiveRemainingPct": None,
+            "effectiveExpectedUsedPct": None,
+            "effectivePaceUsedPp": None,
+        }
+    effective = state["effectiveUnits"]
+    if effective > 0:
+        used = state["usedUnits"] * 100.0 / effective
+        remaining = state["usableUnits"] * 100.0 / effective
+    else:
+        used, remaining = 100.0, 0.0
+    expected = state["tick"]
+    return {
+        "effectiveUsedPct": used,
+        "effectiveRemainingPct": remaining,
+        "effectiveExpectedUsedPct": expected,
+        "effectivePaceUsedPp": used - expected if expected is not None else None,
     }

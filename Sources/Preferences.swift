@@ -137,6 +137,7 @@ struct Preferences: Codable, Equatable {
     static func load() -> Preferences { Storage.load("preferences") ?? initial(rules: Storage.rules()) }
 }
 // Keep existing sources, ordering and refresh settings when opening 1.0 preferences.
+// Keychain identifiers are retained only for the one-time migration of legacy items.
 extension Preferences {
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
@@ -194,33 +195,71 @@ enum Storage {
     }
 }
 enum Keys {
-    private static func query(_ id: String, service: String) -> JSON {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service, kSecAttrAccount as String: id,
-            kSecAttrSynchronizable as String: false,
-        ]
+  private static let lock = NSLock()
+  private static var url: URL {
+    let base = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 }
+      ?? NSHomeDirectory() + "/.config"
+    return URL(fileURLWithPath: base).appendingPathComponent("quotapace", isDirectory: true)
+      .appendingPathComponent("secrets.json")
+  }
+  private static func read() -> [String: [String: String]] {
+    guard let data = try? Data(contentsOf: url) else { return [:] }
+    return (try? JSONDecoder().decode([String: [String: String]].self, from: data)) ?? [:]
+  }
+  private static func write(_ store: [String: [String: String]]) -> Bool {
+    let fm = FileManager.default
+    let folder = url.deletingLastPathComponent()
+    do {
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+      try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+      let data = try JSONEncoder().encode(store)
+      try data.write(to: url, options: .atomic)
+      try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+      return true
+    } catch { return false }
+  }
+  private static func legacyQuery(_ id: String, _ service: String) -> JSON {
+    [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service, kSecAttrAccount as String: id,
+      kSecAttrSynchronizable as String: false,
+    ]
+  }
+  private static func legacyGet(_ id: String, service: String) -> String? {
+    var q = legacyQuery(id, service)
+    q[kSecReturnData as String] = true
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
+      let data = result as? Data
+    else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+  static func get(_ id: String, service: String = "fun.ssoo.MagpieQuota.gateway") -> String? {
+    lock.lock()
+    defer { lock.unlock() }
+    var store = read()
+    if let value = store[service]?[id], !value.isEmpty { return value }
+    // Read legacy Keychain entries at most once, then keep the secret in the private file.
+    if let value = legacyGet(id, service: service), !value.isEmpty {
+      store[service, default: [:]][id] = value
+      _ = write(store)
+      return value
     }
-    static func get(_ id: String, service: String = "fun.ssoo.MagpieQuota.gateway") -> String? {
-        var q = query(id, service: service)
-        q[kSecReturnData as String] = true
-        var r: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
-        return String(data: d, encoding: .utf8)
+    return nil
+  }
+  static func set(_ id: String, _ value: String, service: String = "fun.ssoo.MagpieQuota.gateway") -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    var store = read()
+    if value.isEmpty {
+      store[service]?.removeValue(forKey: id)
+      if store[service]?.isEmpty == true { store.removeValue(forKey: service) }
+      let removed = write(store)
+      var q = legacyQuery(id, service)
+      if SecItemDelete(q as CFDictionary) == errSecSuccess { q = [:] }
+      return removed
     }
-    static func set(_ id: String, _ value: String, service: String = "fun.ssoo.MagpieQuota.gateway") -> Bool {
-        var q = query(id, service: service)
-        if value.isEmpty {
-            let result = SecItemDelete(q as CFDictionary)
-            return result == errSecSuccess || result == errSecItemNotFound
-        }
-        let attrs = [kSecValueData as String: Data(value.utf8)]
-        let result = SecItemUpdate(q as CFDictionary, attrs as CFDictionary)
-        if result == errSecItemNotFound {
-            q[kSecValueData as String] = Data(value.utf8)
-            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
-        }
-        return result == errSecSuccess
-    }
+    store[service, default: [:]][id] = value
+    return write(store)
+  }
 }

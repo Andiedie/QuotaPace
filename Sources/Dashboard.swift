@@ -41,7 +41,7 @@ import AppKit
     }
     init(
         prefs: Preferences, snapshot: Snapshot, persistent: Bool = true,
-        serverClient: ServerClient = ServerClient(), serverKeys: ServerKeys = .keychain
+        serverClient: ServerClient = ServerClient(), serverKeys: ServerKeys = .saved
     ) {
         self.prefs = prefs
         self.serverClient = serverClient
@@ -406,7 +406,7 @@ import AppKit
         try Task.checkCancellation()
         guard !stopped else { throw CancellationError() }
         guard serverKeys.save(pairing.link.keyID, pairing.token) else {
-            throw ReadError("无法保存设备凭据，请检查钥匙串后重试。")
+            throw ReadError("无法保存设备凭据，请检查 ~/.config/quotapace 后重试。")
         }
         do {
             try switchServer(to: pairing.link)

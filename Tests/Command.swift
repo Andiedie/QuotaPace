@@ -154,8 +154,8 @@ import Foundation
       "ordered providers")
     let fable = dictionary(providers[0]["fable"])
     check(
-      num(fable["usableFablePct"]) == 20 && (fable["events"] as? [JSON])?.count == 1,
-      "separate Fable recovery and actual allowance")
+      num(fable["usableFablePct"]) == 40 && (fable["events"] as? [JSON])?.isEmpty == true,
+      "Fable uses effective quota and only forecasts real headroom recovery")
     check(providers[2]["status"] as? String == "auth", "reauthentication is not zero quota")
     let events = full["events"] as? [JSON] ?? []
     check(
@@ -217,7 +217,7 @@ import Foundation
     do {
       let summary = try await answer([])
       for word in [
-        "QuotaPace", "Claude (1)", "Fable", "实际可用 20%", "Codex (1)", "12.50 Credits", "2 张重置卡",
+        "QuotaPace", "Claude (1)", "Fable", "Codex (1)", "12.50 Credits", "2 张重置卡",
         "配速", "读数",
         "-15%", "-60%", "重新登录 agy", "█", "│",
       ] {
@@ -226,9 +226,8 @@ import Foundation
       check(!summary.contains("@") && !summary.contains("\u{1B}"), "plain overview")
       let claude = try await answer(["claude"])
       check(
-        claude.contains("通用") && claude.contains("Fable") && claude.contains("-90%")
-          && claude.contains("-30%"),
-        "both schedules")
+        claude.contains("通用") && claude.contains("Fable") && claude.contains("-90%"),
+        "effective recovery schedules")
       let detail = try await answer(["codex"])
       check(
         detail.contains("A71C") && detail.contains("lin@example.org") && detail.contains("5h")
@@ -308,8 +307,8 @@ import Foundation
       "other users retain old fallback")
     let ca = try await json(["claude", "AB12"])
     check(
-      num(dictionary(dictionary(ca["windows"])["fable/7d"])["usableFablePct"]) == 20,
-      "Fable actual available per account")
+      num(dictionary(dictionary(ca["windows"])["fable/7d"])["usableFablePct"]) == 40,
+      "Fable effective availability per account")
     let missing = try await json(["gemini"])
     check(dictionary(missing["weekly"])["remainingPct"] is NSNull, "unknown value stays null")
     let rendered = try await answer([])

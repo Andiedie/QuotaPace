@@ -85,7 +85,7 @@ struct QuotaCommand {
   func execute(
     preferences: () -> Preferences? = { Storage.load("preferences") },
     local: () -> Snapshot? = { Storage.load("snapshot") },
-    client: ServerClient = ServerClient(), keys: ServerKeys = .keychain,
+    client: ServerClient = ServerClient(), keys: ServerKeys = .saved,
     clock: () -> Date = Date.init, width: Int = QuotaTerminal.columns,
     colors: Bool = QuotaTerminal.colorEnabled
   ) async throws -> String {
@@ -93,7 +93,7 @@ struct QuotaCommand {
     let snapshot: Snapshot
     if let link = prefs.server {
       guard link.scopes.contains("detail") else { throw Failure(3, "当前授权没有 Mac 额度明细权限。") }
-      guard let token = keys.load(link.keyID) else { throw Failure(3, "无法读取 Mac 应用的钥匙串授权。") }
+      guard let token = keys.load(link.keyID) else { throw Failure(3, "无法读取 Mac 应用保存的服务器授权。") }
       do {
         snapshot = try await client.read(link, token: token)
       } catch let error as AccessError {

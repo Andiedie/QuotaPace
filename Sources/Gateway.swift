@@ -229,7 +229,7 @@ final class Gateway {
             let endpoint = s.hasKey ? s.id : s.url
             do {
                 let apiKey = s.hasKey ? Keys.get(s.id) : nil
-                if s.hasKey && apiKey == nil { throw ReadError("无法读取钥匙串中的密钥") }
+                if s.hasKey && apiKey == nil { throw ReadError("无法读取保存的网关密钥") }
                 let req = try Self.request(s, key: apiKey)
                 if let until = blocked[req.url?.host ?? ""], until > Date() { throw ReadError("来源限流，稍后再试") }
                 var rows: [JSON]
