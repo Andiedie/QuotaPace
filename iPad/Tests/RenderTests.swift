@@ -368,7 +368,9 @@ private actor TestService {
                      "observedAt":"2026-01-01T09:55:00Z","windows":[
                       {"period":"5h","weight":5,"usedPct":0,"rawUsedPct":0,"capPct":100,"expectedUsedPct":6,"resetAt":"2026-01-01T14:42:00Z","estimated":false},
                       {"period":"7d","weight":6.25,"usedPct":56,"rawUsedPct":42,"capPct":75,"expectedUsedPct":42,"resetAt":"2026-01-01T17:00:00Z","estimated":false},
-                      {"period":"fable/7d","weight":3.125,"usedPct":36,"rawUsedPct":36,"capPct":100,"expectedUsedPct":58,"resetAt":"2026-01-02T04:00:00Z","estimated":false}]}
+                      {"period":"fable/7d","weight":3.125,"usedPct":36,"rawUsedPct":36,"capPct":100,
+                       "effectiveUsedPct":48,"effectiveRemainingPct":52,"effectiveExpectedUsedPct":58,
+                       "effectivePaceUsedPp":-10,"expectedUsedPct":58,"resetAt":"2026-01-02T04:00:00Z","estimated":false}]}
                     """#
                 }.joined(separator: ",")
                 body = #"""
@@ -451,6 +453,8 @@ private actor TestService {
         XCTAssertEqual(windows.map(\.title), ["5h", "7d", "Fable 7d"])
         XCTAssertEqual(windows.map(\.weight), [5, 6.25, 3.125])
         XCTAssertEqual(windows.first?.usedPct, 0)
+        XCTAssertEqual(windows.last?.displayUsed, 48)
+        XCTAssertNil(windows.last?.displayCap)
         XCTAssertEqual(Set(windows.compactMap(\.resetAt)).count, 3)
         XCTAssertEqual(model.forecast?.upcoming(at: now, provider: .claude).map(\.recoveryPp), [17])
         XCTAssertEqual(detail.fable?.forecast.upcoming(at: now).map(\.recoveryPp), [14, 22])

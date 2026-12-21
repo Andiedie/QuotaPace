@@ -142,20 +142,37 @@ struct Details: Decodable {
         let period: String
         let weight: Double?
         let usedPct, rawUsedPct, capPct, expectedUsedPct: Double?
+        let effectiveUsedPct, effectiveRemainingPct, effectiveExpectedUsedPct, effectivePaceUsedPp: Double?
         let resetAt: Date?
         let estimated: Bool
         var status: String?
         var issues: [ReadingIssue]?
+        var usesEffective: Bool {
+            period == "fable/7d" && effectiveUsedPct != nil && effectiveUsedPct!.isFinite
+        }
         var rawExpected: Double? {
             guard resetAt != nil, let capPct, capPct > 0, let expectedUsedPct else { return nil }
             return min(100, capPct) * min(100, max(0, expectedUsedPct)) / 100
         }
         var displayUsed: Double? {
-            let value = rawUsedPct ?? usedPct
+            let value = usesEffective ? effectiveUsedPct : (rawUsedPct ?? usedPct)
             guard let value, value.isFinite else { return nil }
             return min(100, max(0, value))
         }
+        var displayExpected: Double? {
+            if usesEffective {
+                guard resetAt != nil, let value = effectiveExpectedUsedPct, value.isFinite else { return nil }
+                return min(100, max(0, value))
+            }
+            return rawExpected
+        }
+        var displayCap: Double? { usesEffective ? nil : capPct }
         var pace: Double? {
+            if usesEffective {
+                guard resetAt != nil, let used = displayUsed, let expected = displayExpected else { return nil }
+                if let pace = effectivePaceUsedPp, pace.isFinite { return pace }
+                return used - expected
+            }
             guard resetAt != nil, let expectedUsedPct else { return nil }
             if let rawUsedPct, rawUsedPct.isFinite, let expected = rawExpected {
                 return min(100, max(0, rawUsedPct)) - expected

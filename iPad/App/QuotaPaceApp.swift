@@ -372,19 +372,11 @@ struct FableReading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             let label = Text("Fable").font(.headline)
-            let actual = Text("实际可用 \(Mode.used.percent(detail.usableFablePct))")
-                .foregroundStyle(.secondary).monospacedDigit()
             let value = QuotaValue(mode: mode, used: detail.fable?.usedPct,
                                    estimated: detail.fable?.estimated ?? false, font: .headline)
             ViewThatFits(in: .horizontal) {
-                HStack { label.fixedSize(); actual.fixedSize(); Spacer(minLength: 0); value.fixedSize() }
-                VStack(alignment: .leading, spacing: 4) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack { label.fixedSize(); Spacer(); value.fixedSize() }
-                        VStack(alignment: .leading) { label; value }
-                    }
-                    actual
-                }
+                HStack { label.fixedSize(); Spacer(minLength: 0); value.fixedSize() }
+                VStack(alignment: .leading, spacing: 4) { label; value }
             }
             if let fable = detail.fable {
                 UsageBar(used: fable.usedPct, expected: fable.expectedUsedPct, thickness: 5)

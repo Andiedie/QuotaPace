@@ -647,10 +647,9 @@ public final class MainActivity extends Screen {
         LinearLayout top = box(parent, true);
         strong(top, "Fable", 15, TEXT);
         gap(top, 10);
-        stretch(text(top, narrow() ? "" : d.usable(), 13, MUTED));
+        stretch(newSpace(top));
         Quota.Pool f = d.fable;
         if (f != null) reading(top, f, 18);
-        if (narrow() && !d.usable().isEmpty()) note(parent, d.usable());
         if (f == null) return;
         if (f.usedPct != null) track(parent, f.usedPct, f.expectedUsedPct, null, 12);
         LinearLayout meta = box(parent, true);
@@ -752,7 +751,7 @@ public final class MainActivity extends Screen {
         }
         if (!plan.isEmpty()) note(account, plan);
         LinearLayout row = box(account, true);
-        if (w != null) track(row, w.rawUsedPct, w.rawExpected(), w.capPct, 13);
+        if (w != null) track(row, w.displayUsed(), w.displayExpected(), w.displayCap(), 13);
         else stretch(newSpace(row));
         windowReading(row, w, 15);
         chevron(row, true, open);
@@ -771,15 +770,15 @@ public final class MainActivity extends Screen {
             LinearLayout line = box(windows, true);
             pad(text(line, window.name(), 14, TEXT), 0, 4);
             gap(line, 8);
-            track(line, window.rawUsedPct, window.rawExpected(), window.capPct, 13);
+            track(line, window.displayUsed(), window.displayExpected(), window.displayCap(), 13);
             windowReading(line, window, 14);
             String explanation = window.notice(a);
             if (!explanation.isEmpty() && !explanation.equals(notice)) note(windows, explanation);
             if (Quota.time(window.resetAt) > 0) note(windows, Quota.when(window.resetAt) + " 重置");
             java.util.List<String> info = new ArrayList<>();
             if (window.weight != null && Double.isFinite(window.weight)) info.add("倍率 " + rate(window.weight));
-            if (window.capPct != null) info.add("上限 " + Quota.percent(window.capPct, false));
-            Double expected = window.rawExpected();
+            if (window.displayCap() != null) info.add("上限 " + Quota.percent(window.displayCap(), false));
+            Double expected = window.displayExpected();
             if (expected != null) info.add((left ? "匀速应剩 " : "匀速应使用 ") + Quota.percent(expected, left));
             if (!info.isEmpty()) text(windows, String.join(" · ", info), 12, MUTED);
         }

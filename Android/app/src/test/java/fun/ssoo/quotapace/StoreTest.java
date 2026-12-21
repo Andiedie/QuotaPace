@@ -387,6 +387,26 @@ public class StoreTest {
         assertEquals(50d, capped.displayUsed(), 0d);
     }
 
+    @Test public void fableAccountUsesEffectiveCapacityWithoutNominalCap() {
+        Store.Window fable = Quota.JSON.fromJson("""
+            {"period":"fable/7d","capPct":80,"rawUsedPct":30,"usedPct":50,"expectedUsedPct":50,
+             "resetAt":"2026-12-12T12:00:00Z","effectiveUsedPct":60,"effectiveRemainingPct":40,
+             "effectiveExpectedUsedPct":55,"effectivePaceUsedPp":5}
+            """, Store.Window.class);
+        assertTrue(fable.effective());
+        assertEquals(60d, fable.displayUsed(), 0d);
+        assertEquals(55d, fable.displayExpected(), 0d);
+        assertEquals(5d, fable.displayPace(), 0d);
+        assertNull(fable.displayCap());
+        fable.effectiveExpectedUsedPct = null;
+        assertNull(fable.displayExpected());
+        fable.effectiveUsedPct = null;
+        assertFalse(fable.effective());
+        assertEquals(30d, fable.displayUsed(), 0d);
+        assertEquals(40d, fable.displayExpected(), 0d);
+        assertEquals(80d, fable.displayCap(), 0d);
+    }
+
     @Test public void ordersForecastWithoutInventingNumbers() throws Exception {
         Store s = connected();
         s.refresh(api, "forecast", 300L);
@@ -441,7 +461,6 @@ public class StoreTest {
         s.refresh(new Api((url, auth, data) -> new Api.Reply(200, payload)), "pools/claude", 150L);
         var d = s.detail("claude", 150L);
         assertEquals("opaque-A", d.accounts.get(0).accountKey);
-        assertEquals("实际可用 52.6%", d.usable());
         assertEquals("0%", d.fable.amount(false));
         assertEquals(2, d.fable.forecast().size());
         assertEquals("-6%", Quota.recovery(d.fable.forecast().get(0).recoveryPp, false));

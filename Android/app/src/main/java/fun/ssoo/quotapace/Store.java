@@ -55,12 +55,6 @@ final class Store {
                     ? Quota.Issue.retained(message, observedAt, now) : message;
         }
 
-        String usable() {
-            if (usableFablePct == null || !Double.isFinite(usableFablePct)) return "";
-            return "实际可用 " + java.math.BigDecimal.valueOf(usableFablePct)
-                    .setScale(1, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
-        }
-
         String totalRateLabel() {
             if (accounts == null || accounts.isEmpty()) return "";
             double total = 0;
@@ -104,14 +98,37 @@ final class Store {
         String period, resetAt, status;
         List<Quota.Issue> issues;
         Double usedPct, rawUsedPct, capPct, expectedUsedPct, weight;
+        Double effectiveUsedPct, effectiveRemainingPct, effectiveExpectedUsedPct, effectivePaceUsedPp;
+        boolean effective() {
+            return "fable/7d".equals(period) && effectiveUsedPct != null && Double.isFinite(effectiveUsedPct);
+        }
         Double rawExpected() {
             if (capPct == null || expectedUsedPct == null || rawUsedPct == null || Quota.time(resetAt) == 0) return null;
             return Math.min(100, capPct) * Math.min(100, Math.max(0, expectedUsedPct)) / 100;
         }
+        Double displayExpected() {
+            if (effective()) {
+                if (effectiveExpectedUsedPct == null || !Double.isFinite(effectiveExpectedUsedPct)
+                        || Quota.time(resetAt) == 0) return null;
+                return Math.min(100, Math.max(0, effectiveExpectedUsedPct));
+            }
+            return rawExpected();
+        }
+        Double displayCap() { return effective() ? null : capPct; }
         Double displayUsed() {
-            Double value = rawUsedPct != null && Double.isFinite(rawUsedPct) ? rawUsedPct : usedPct;
+            Double value = effective() ? effectiveUsedPct
+                    : rawUsedPct != null && Double.isFinite(rawUsedPct) ? rawUsedPct : usedPct;
             if (value == null || !Double.isFinite(value)) return null;
             return Math.min(100, Math.max(0, value));
+        }
+        Double displayPace() {
+            if (effective()) {
+                if (effectivePaceUsedPp != null && Double.isFinite(effectivePaceUsedPp)) return effectivePaceUsedPp;
+                Double used = displayUsed(), expected = displayExpected();
+                return used == null || expected == null ? null : used - expected;
+            }
+            Double used = displayUsed(), expected = displayExpected();
+            return used == null || expected == null ? null : used - expected;
         }
         boolean estimated;
         boolean isEstimate() { return estimated || "estimated".equals(status); }

@@ -46,7 +46,6 @@ public class QuotaTest {
             """, Store.Detail.class);
         assertEquals("≈36%", d.fable.amount(false));
         assertEquals("≈64%", d.fable.amount(true));
-        assertEquals("实际可用 23%", d.usable());
         Wallet w = Quota.JSON.fromJson("{\"credits\":125.5,\"expiries\":[null,null]}", Wallet.class);
         w.acceptLegacyTotal();
         assertEquals("125.50 积分", w.amount());

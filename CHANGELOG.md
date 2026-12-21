@@ -1,5 +1,9 @@
 # 更新记录
 
+## QuotaPace 1.8.2
+
+- Android 1.1.3（构建 13）和 iPad 1.1.3（构建 11）：补齐 Fable 有效额度的账号明细，进度条、百分比、匀速线、配速和重置显示统一按有效容量计算；去掉名义上限、紫线和「实际可用」说明，保留 Fable 倍率与其他窗口原有刻度。旧服务器仍回退原有字段。
+
 ## QuotaPace 1.8.1
 
 - 供应商展示不使用未换算的名义 Fable 百分比；Fable 的进度条、百分比、配速和重置变化都按「已用 Fable 容量 + 当前真实可用余量」这一有效额度计算，替代旧版并列显示的名义额度与实际可用说明。`usableFablePct` 保留为有效剩余比例；账号窗口新增 `effectiveUsedPct`、`effectiveRemainingPct`、`effectiveExpectedUsedPct` 和 `effectivePaceUsedPp`。只有重置后真实可用额度增加时才生成 Fable 恢复事件；Fable 与通用周的重置时间不同时分别模拟。

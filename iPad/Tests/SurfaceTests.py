@@ -155,8 +155,8 @@ class SurfaceTests(unittest.TestCase):
 
     def test_matching_version_across_targets(self):
         project = source("QuotaPace.xcodeproj/project.pbxproj")
-        self.assertEqual(project.count("MARKETING_VERSION = 1.1.2;"), 6)
-        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 10;"), 6)
+        self.assertEqual(project.count("MARKETING_VERSION = 1.1.3;"), 6)
+        self.assertEqual(project.count("CURRENT_PROJECT_VERSION = 11;"), 6)
 
     def test_offline_about_uses_installed_version(self):
         settings = source("App/SettingsView.swift")
@@ -285,8 +285,9 @@ class SurfaceTests(unittest.TestCase):
     def test_read_only_account_details(self):
         detail = source("App/DetailView.swift")
         self.assertIn("WeeklyReading(", detail)
-        self.assertIn("window.capPct", detail)
-        self.assertIn("window.rawExpected", detail)
+        self.assertIn("window.displayCap", detail)
+        self.assertIn("window.displayExpected", detail)
+        self.assertIn("window.usesEffective", detail)
         self.assertIn("window.weight", detail)
         self.assertIn("HStackLayout(alignment: .quotaTrack", detail)
         self.assertIn(".alignmentGuide(.quotaTrack)", detail)

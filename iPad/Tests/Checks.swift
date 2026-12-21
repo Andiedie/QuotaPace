@@ -416,6 +416,13 @@ struct Checks {
         precondition(sample.usableFablePct == 40 && sample.accounts[0].windows[0].rawExpected == 40)
         precondition(sample.accounts[0].windows[0].displayUsed == 30 && sample.accounts[0].windows[0].pace == -10)
         precondition(window.rawExpected == nil)
+        let effective = try Wire.decode(
+            Details.Window.self,
+            Data(
+                #"{"period":"fable/7d","rawUsedPct":30,"usedPct":37.5,"capPct":80,"expectedUsedPct":50,"effectiveUsedPct":60,"effectiveRemainingPct":40,"effectiveExpectedUsedPct":55,"effectivePaceUsedPp":5,"resetAt":"2026-01-03T10:00:00Z","estimated":false}"#
+                    .utf8))
+        precondition(effective.usesEffective && effective.displayUsed == 60)
+        precondition(effective.displayExpected == 55 && effective.displayCap == nil && effective.pace == 5)
         let address = String(repeating: "long", count: 15) + "+qa@example.org"
         let names = Data(#"""
         {"id":"claude","label":"Claude","accounts":[

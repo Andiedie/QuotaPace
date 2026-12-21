@@ -638,10 +638,11 @@ public final class Checks extends Instrumentation {
             claudeResets(activity, false);
             clickable(root, "账号 2").performClick();
             String all = text(root);
-            check(all.contains("通用周额度") && all.contains("实际可用 20%") && all.contains("5 小时")
-                    && all.contains("已用0%") && all.contains("7 天") && all.contains("Fable 周")
+            check(all.contains("通用周额度") && !all.contains("实际可用") && all.contains("5 小时")
+                    && all.contains("已用0%") && all.contains("已用62%") && all.contains("7 天") && all.contains("Fable 周")
                     && all.contains("倍率 2×") && all.contains("倍率 5×") && all.contains("倍率 1.5×")
-                    && all.contains("更新于") && all.contains("分钟前"), "all periods, weights, observation and usable");
+                    && all.contains("匀速应使用 88%") && all.contains("更新于") && all.contains("分钟前"),
+                    "all periods, weights, effective Fable and observation");
             for (var w : Sync.state.detail("claude", System.currentTimeMillis()).accounts.get(1).windows)
                 check(all.contains(Quota.when(w.resetAt) + " 重置"), "window reset");
             checkHidden(root);
@@ -1417,8 +1418,9 @@ public final class Checks extends Instrumentation {
                      "plan":"Max","observedAt":"%s","windows":[
                       {"period":"5h","usedPct":0,"rawUsedPct":0,"weight":2,"capPct":100,"resetAt":"%s"},
                       {"period":"7d","usedPct":72,"rawUsedPct":72,"weight":5,"capPct":100,"resetAt":"%s"},
-                      {"period":"fable/7d","usedPct":28,"rawUsedPct":28,"weight":1.5,"capPct":100,"resetAt":"%s"}]}],
-                     "usableFablePct":20,"fable":{"usedPct":28,"expectedUsedPct":54,"paceUsedPp":-26,
+                      {"period":"fable/7d","usedPct":28,"rawUsedPct":28,"weight":1.5,"capPct":100,"resetAt":"%s",
+                       "effectiveUsedPct":62,"effectiveRemainingPct":38,"effectiveExpectedUsedPct":88,"effectivePaceUsedPp":-26}]}],
+                     "usableFablePct":38,"fable":{"usedPct":62,"expectedUsedPct":88,"paceUsedPp":-26,
                          "nextResetAt":"%s","recoveryPp":8,"events":[
                          {"at":"%s","recoveryPp":20,"afterUsedPct":0},
                          {"at":"%s","recoveryPp":8,"afterUsedPct":null},
@@ -1500,11 +1502,11 @@ public final class Checks extends Instrumentation {
                 String overview = text(decor);
                 check(!overview.contains("实测") && !overview.contains("读数延迟") && overview.contains("暂无读数"),
                         "relative readings retain warnings");
-                check(overview.contains("可用 20%") && overview.contains("已用28%") && overview.contains("已用72%")
+                check(!overview.contains("实际可用") && overview.contains("已用62%") && overview.contains("已用72%")
                         && overview.contains("314.00 积分") && overview.contains("近期重置"), "overview details");
                 check(overview.contains("重置 -17%") && find(decor, "-17%") != null
                         && !overview.contains("→") && !overview.contains("25%"), "recovery, no balance");
-                check(find(decor, "28%").getParent() != find(decor, "−26%").getParent()
+                check(find(decor, "62%").getParent() != find(decor, "−26%").getParent()
                         && countViews(decor, Track.class) == 3, "only measured pools have tracks, Fable pace is separate");
                 readOnlyMode(decor);
                 Prefs.prefs(c).edit().putBoolean("left124", false).apply();
