@@ -52,7 +52,7 @@ quotapace calendar --json --hide-email | jq '.events[] | {at, provider, recovery
 
 `status` 只描述当前对象。查看 `issues[]` 的 `code`、`message`、`affects` 和 `actionRequired`，可选的 `window` 指明额度窗口。单账号查询同时提供 `providerIssues`，方便脚本单独处理来源故障。没有问题时 `issues` 为空数组。
 
-- 成功读取后，窗口原始用量为零且没有重置时间时，`status` 为 `unused`，用量为 0，配速和重置时间为 `null`。已有时间的零读数照常计算。
+- 成功读取后，窗口原始用量为零且没有重置时间时，`status` 为 `unused`，用量为 0，配速和重置时间为 `null`；不显示无待恢复额度的占位说明。已有时间的零读数照常计算。
 - 有消耗但没有重置时间时，`missing_reset_time` 只影响该窗口的配速和预测。重置后等待新的实测值时显示 `estimated`，并保留估算标记。
 - `stale` 可能仅表示读数已超过自动刷新间隔。查看 `refresh_failed`、`source_unavailable`、`login_required` 和 `no_enabled_accounts` 区分刷新失败、来源不可用、需要登录和没有启用账号的情况。不要仅凭 `stale` 触发登录或重试。
 - 账号都在 Magpie 手动停用时，供应商 `status` 为 `missing`，`issues` 包含 `no_enabled_accounts`（没有启用的账号），`accountCount` 为 0。

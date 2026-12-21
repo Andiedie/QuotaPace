@@ -285,7 +285,7 @@ struct QuotaTerminal {
     _ pairs: [(Section, Recovery)], heading: String, global: Bool, empty: String
   ) -> [String] {
     var lines = [paint(heading + " · 未来 7 天自然重置", "1")]
-    if pairs.isEmpty { lines.append("  " + empty) }
+    if pairs.isEmpty && !empty.isEmpty { lines.append("  " + empty) }
     for (s, event) in pairs {
       let names = report.owners(s, event).map(rowName)
       let fields = [

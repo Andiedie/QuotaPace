@@ -1491,7 +1491,7 @@ def check(engine, url, store, out, cert, secret):
             cdp = context.new_cdp_session(page)
             assert not cdp.send("Page.getAppManifest")["errors"]
             assert not cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
-            assert page.evaluate("caches.keys()") == ["quotapace-ui-20"]
+            assert page.evaluate("caches.keys()") == ["quotapace-ui-21"]
             cached = page.evaluate(
                 "async () => (await (await caches.open((await caches.keys())[0])).keys()).map(r=>new URL(r.url).pathname)"
             )

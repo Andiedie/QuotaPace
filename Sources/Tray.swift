@@ -17,7 +17,8 @@ enum Logos {
       Bundle.main.path(forResource: key, ofType: "png") ?? FileManager.default.currentDirectoryPath
       + "/Resources/" + key + ".png"
     guard let image = NSImage(contentsOfFile: path) else { return nil }
-    image.isTemplate = key != "gemini-color"
+    // OpenCode's full-color icon cannot use a template mask without losing its inner detail.
+    image.isTemplate = key != "gemini-color" && key != "opencode"
     cache[key] = image
     return image
   }
@@ -176,14 +177,21 @@ struct Tray {
         let box = NSRect(x: 4, y: y - logo / 2, width: logo, height: logo)
         if let image = Logos.get(l.provider) {
           let context = NSGraphicsContext.current?.cgContext
-          context?.beginTransparencyLayer(auxiliaryInfo: nil)
-          image.draw(
-            in: box, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
-            hints: nil
-          )
-          ink.setFill()
-          box.fill(using: .sourceIn)
-          context?.endTransparencyLayer()
+          if image.isTemplate {
+            context?.beginTransparencyLayer(auxiliaryInfo: nil)
+            image.draw(
+              in: box, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+              hints: nil
+            )
+            ink.setFill()
+            box.fill(using: .sourceIn)
+            context?.endTransparencyLayer()
+          } else {
+            image.draw(
+              in: box, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+              hints: nil
+            )
+          }
         } else {
           drawText(String(l.provider.prefix(1)).uppercased(), box.maxX, y, font)
         }

@@ -89,7 +89,7 @@ extension Account {
 extension Pool {
   var noRecovery: String {
     if rows.isEmpty || remaining == nil { return "缺少用量，暂时无法预测重置" }
-    if remaining == 100 { return estimated ? "等待重置后的新读数" : "当前没有需要恢复的额度" }
+    if remaining == 100 { return estimated ? "等待重置后的新读数" : "" }
     if rows.contains(where: { $0.reset == nil && $0.remaining != 100 }) { return "缺少重置时间，暂时无法预测" }
     return "未来 7 天内没有重置安排"
   }

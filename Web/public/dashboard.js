@@ -117,7 +117,7 @@ function emptyForecast(pools) {
   if (!pools.length || pools.some(p => !known(p?.usedPct) || (p.usedPct === 0 && p.estimated))) {
     return '缺少用量数据，暂时无法预测';
   }
-  if (pools.every(p => p.usedPct === 0)) return '尚无消耗，无需恢复额度';
+  if (pools.every(p => p.usedPct === 0)) return '';
   if (pools.some(p => p.usedPct > 0 && !p.nextResetAt && !known(p.expectedUsedPct))) {
     return '缺少重置时间，暂时无法预测';
   }
@@ -393,8 +393,9 @@ function scheduleList(d, period, heading, events, meter) {
     list.append(row);
   }
   const name = period === '7d' ? 'common' : 'fable';
+  const note = events.length ? '' : emptyForecast([meter]);
   return el('section','schedule ' + name,el('h3','',heading),
-    events.length ? list : el('p','empty',emptyForecast([meter])));
+    events.length ? list : note ? el('p','empty',note) : null);
 }
 function schedules(d,p,events) {
   const multiple = hasFable(d);
@@ -483,7 +484,11 @@ function showAccounts(d,p,view,preserve,funds,events) {
 function timeline(data, select, all) {
   const pools = new Map(data.summary.pools.map(p => [p.id,p]));
   function populate(target, events) {
-    if (!events.length) return target.append(el('p','empty',emptyForecast(data.summary.pools)));
+    if (!events.length) {
+      const note = emptyForecast(data.summary.pools);
+      if (note) target.append(el('p','empty',note));
+      return;
+    }
     const list = el('ol','events');
     for (const event of events) {
       const pool = pools.get(event.id);

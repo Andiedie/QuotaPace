@@ -213,9 +213,11 @@ final class QuotaPanel: NSViewController {
     }
     if entries.isEmpty {
       let rows = prefs.selected.flatMap { snap.group($0).pool(now).rows }
-      content.text(
-        Pool(rows, now: now).noRecovery, 18, pos + 12, 388, 13, .regular, detailInk, .center)
-      pos += 67
+      let note = Pool(rows, now: now).noRecovery
+      if !note.isEmpty {
+        content.text(note, 18, pos + 12, 388, 13, .regular, detailInk, .center)
+        pos += 67
+      }
     }
     for (group, event) in entries.sorted(by: { $0.1.at < $1.1.at }) {
       recoveryRow(group, event, showAccounts: false)
@@ -597,8 +599,11 @@ final class QuotaPanel: NSViewController {
       let title = index == 0 ? "通用" : "Fable"
       heading(pools.count == 1 ? "未来 7 天自然重置" : title + " · 未来 7 天自然重置")
       if pool.events.isEmpty {
-        content.text(pool.noRecovery, 23, pos, 378, 12, .regular, detailInk)
-        pos += 24
+        let note = pool.noRecovery
+        if !note.isEmpty {
+          content.text(note, 23, pos, 378, 12, .regular, detailInk)
+          pos += 24
+        }
       }
       for event in pool.events { recoveryRow(g, event, showAccounts: true) }
     }
