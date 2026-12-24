@@ -164,6 +164,35 @@ class TestViews(unittest.TestCase):
         self.assertAlmostEqual(row["usedPct"], 10)
         self.assertIsNone(row["expectedUsedPct"])
 
+    def test_unused_fable_borrows_weekly_cycle(self):
+        from quota import account_id, cards
+
+        who = "fable@example.invalid"
+        uid = account_id("claude", who)
+        row = {
+            "provider": "claude",
+            "user": who,
+            "plan": "ultra",
+            "readAt": iso(self.now),
+            "windows": [
+                {"name": "7 days", "used": 10, "resetsAt": iso(self.now + 1000)},
+                {"name": "7 days · Fable", "used": 0},
+            ],
+        }
+        accounts = cards("claude", [row], {uid: {"all": 100, "enabled": True}}, {})
+        data = {"claude": {"accounts": accounts, "checked": self.now}}
+        result = detail("claude", data, self.now, ["detail"])
+        fable = result["fable"]
+        expected = 100 - 1000 * 100 / (7 * 24 * 3600)
+        self.assertEqual(fable["issues"], [])
+        self.assertAlmostEqual(fable["usedPct"], 0)
+        self.assertAlmostEqual(fable["expectedUsedPct"], expected)
+        self.assertAlmostEqual(fable["paceUsedPp"], -expected)
+        window = next(w for w in result["accounts"][0]["windows"] if w["period"] == "fable/7d")
+        self.assertEqual(window["status"], "ok")
+        self.assertEqual(window["resetAt"], iso(self.now + 1000))
+        self.assertAlmostEqual(window["effectiveExpectedUsedPct"], expected)
+
     def test_first_poll_is_not_a_failure(self):
         self.data["codex"]["error"] = "pending"
         s = summary(self.data, self.now)["pools"][1]

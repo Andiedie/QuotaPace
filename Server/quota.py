@@ -279,6 +279,10 @@ def cards(provider, rows, limits, rules):
                 "since": timepoint(w.get("notReadSince")),
                 "weight": weight(provider, plan, key),
             }
+        if provider == "claude":
+            fable, weekly = windows.get("fable/7d"), windows.get("7d")
+            if fable and weekly and fable["used"] == 0 and fable["reset"] is None:
+                fable["reset"] = weekly["reset"]
         if provider == "claude" and "fable/7d" not in windows and plan in ("pro", "team-standard"):
             excluded.add("fable/7d")
         read = timepoint(row.get("readAt"))

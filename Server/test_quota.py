@@ -97,6 +97,25 @@ class TestSources(unittest.TestCase):
         limits[uid]["enabled"] = False
         self.assertEqual(cards("claude", [r], limits, rules), [])
 
+    def test_unused_fable_borrows_weekly_reset(self):
+        who = "fable@example.invalid"
+        uid = account_id("claude", who)
+        weekly = {"name": "7 days", "used": 10, "resetsAt": iso(N + 400)}
+        base = {"provider": "claude", "user": who, "plan": "ultra", "readAt": iso(N)}
+        limits = {uid: {"all": 100, "enabled": True}}
+
+        def fable(rows):
+            return cards("claude", [dict(base, windows=rows)], limits, {})[0]["windows"]["fable/7d"]
+
+        got = fable([weekly, {"name": "7 days · Fable", "used": 0}])
+        self.assertEqual(got["reset"], N + 400)
+        self.assertEqual(got["used"], 0)
+        self.assertIsNotNone(got["weight"])
+        self.assertIsNone(fable([weekly, {"name": "7 days · Fable", "used": 3}])["reset"])
+        self.assertIsNone(
+            fable([{"name": "7 days", "used": 10}, {"name": "7 days · Fable", "used": 0}])["reset"]
+        )
+
     def test_codex_team_plan_uses_plus_rate(self):
         self.assertEqual(plan_name("codex", "ChatGPT Team"), "team")
         self.assertEqual(weight("codex", "team", "7d"), 1)

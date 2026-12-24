@@ -1206,9 +1206,27 @@ var quietFableAccounts = quietFableCards.compactMap {
 let quietFable = Group(id: "demo|claude", accounts: quietFableAccounts).pool(
   multiNow, "fable/7d")
 check(
-  quietFableAccounts.count == 2 && quietFable.issues(for: "fable/7d").isEmpty
-    && quietFable.remaining != nil && quietFable.expected == nil,
-  "an unused Fable window without a reset time stays quiet")
+  quietFableAccounts.count == 2
+    && quietFableAccounts[0].windows["fable/7d"]?.reset == multiNow + 48 * h
+    && quietFableAccounts[0].windows["fable/7d"]?.reset == quietFableAccounts[0].windows["7d"]?.reset,
+  "an unused Fable window borrows the weekly reset time")
+check(
+  quietFable.issues(for: "fable/7d").isEmpty
+    && abs((quietFable.remaining ?? -1) - 85) < 1e-9
+    && abs((quietFable.expected ?? -1) - 300.0 / 7.0) < 1e-9,
+  "an unused Fable window with the borrowed cycle has a pace")
+let usedFableCard: JSON = [
+  "provider": "claude", "user": "used@example.org", "plan": "ultra",
+  "windows": [
+    ["name": "7 days", "used": 10, "resetsAt": "2026-12-16T00:00:00Z"],
+    ["name": "7 days · Fable", "used": 3],
+  ],
+]
+let usedFable = Account.parse(
+  usedFableCard, source: "demo", meta: ["all": 100], rules: [:])
+check(
+  usedFable?.windows["fable/7d"]?.reset == nil,
+  "a used Fable window without a reset time does not borrow the weekly cycle")
 quietFableAccounts[0].windows["fable/7d"]?.weight = nil
 check(
   Group(id: "demo|claude", accounts: quietFableAccounts).pool(multiNow, "fable/7d")

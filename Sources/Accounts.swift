@@ -260,6 +260,12 @@ struct Account: Codable {
         reset: instant(row["resetsAt"]), since: instant(row["notReadSince"]),
         duration: key == "5h" ? 5 * 3600 : (key == "month" ? month : week))
     }
+    if f == "claude", var fable = windows["fable/7d"], fable.used == 0, fable.reset == nil,
+      let reset = windows["7d"]?.reset
+    {
+      fable.reset = reset
+      windows["fable/7d"] = fable
+    }
     if windows["fable/7d"] == nil && ["pro", "team-standard"].contains(plan) {
       excluded.append("fable/7d")
     }
