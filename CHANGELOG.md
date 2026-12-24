@@ -1,5 +1,9 @@
 # 更新记录
 
+## QuotaPace 1.8.3
+
+- macOS 1.8.3（构建 28）和服务端：零用量的周额度或 Fable 窗口缺少重置时间时不再误报「套餐倍率未知」，只让配速保持 `—`；真正缺少倍率仍会提示。
+
 ## QuotaPace 1.8.2
 
 - Web、macOS 1.8.2（构建 27）和服务端：Codex 的 ChatGPT Team 套餐（Magpie 原始值 `team`）按与 Plus 相同的 `1×` 计算，服务端汇总、Web `Team · 1×` 和 macOS 本地来源都已识别；未识别的套餐仍不推算倍率。Web 界面缓存更新为 `quotapace-ui-24`。

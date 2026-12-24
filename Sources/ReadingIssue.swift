@@ -109,7 +109,9 @@ extension Pool {
       result.append(
         ReadingIssue(
           "missing_cap", "缺少\(label)上限，请检查 Magpie 账号设置", ["usage", "pace"], key, action: true))
-    } else if remaining == nil || (expected == nil && needsPace && undated == 0) {
+    } else if remaining == nil
+      || (expected == nil && needsPace && undated == 0 && rows.contains(where: { $0.weight == nil }))
+    {
       result.append(
         ReadingIssue("missing_weight", "套餐倍率未知，无法合并\(label)或配速", ["usage", "pace"], key))
     }

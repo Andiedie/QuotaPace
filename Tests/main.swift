@@ -1184,6 +1184,36 @@ check(
   "draw spend and time budget on the full allowance scale")
 let multiGroup = Group(id: "demo|claude", accounts: [multi])
 let multiSnap = Snapshot(groups: [multiGroup.id: multiGroup])
+let quietFableCards: [JSON] = [
+  [
+    "provider": "claude", "user": "quiet@example.org", "plan": "ultra",
+    "windows": [
+      ["name": "7 days", "used": 10, "resetsAt": "2026-12-16T00:00:00Z"],
+      ["name": "7 days · Fable", "used": 0],
+    ],
+  ],
+  [
+    "provider": "claude", "user": "active@example.org", "plan": "ultra",
+    "windows": [
+      ["name": "7 days", "used": 10, "resetsAt": "2026-12-16T00:00:00Z"],
+      ["name": "7 days · Fable", "used": 30, "resetsAt": "2026-12-18T00:00:00Z"],
+    ],
+  ],
+]
+var quietFableAccounts = quietFableCards.compactMap {
+  Account.parse($0, source: "demo", meta: ["all": 100], rules: [:])
+}
+let quietFable = Group(id: "demo|claude", accounts: quietFableAccounts).pool(
+  multiNow, "fable/7d")
+check(
+  quietFableAccounts.count == 2 && quietFable.issues(for: "fable/7d").isEmpty
+    && quietFable.remaining != nil && quietFable.expected == nil,
+  "an unused Fable window without a reset time stays quiet")
+quietFableAccounts[0].windows["fable/7d"]?.weight = nil
+check(
+  Group(id: "demo|claude", accounts: quietFableAccounts).pool(multiNow, "fable/7d")
+    .issues(for: "fable/7d").first?.code == "missing_weight",
+  "a genuinely missing Fable rate still reports missing_weight")
 do {
   var basic = planCard("claude", "pro")
   basic.email = nil

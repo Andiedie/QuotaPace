@@ -107,7 +107,10 @@ def pool_issues(accounts, metrics, key):
             )
         )
     elif metrics["usedPct"] is None or (
-        metrics["expectedUsedPct"] is None and needs_pace and not no_reset
+        metrics["expectedUsedPct"] is None
+        and needs_pace
+        and not no_reset
+        and any(not w.get("weight") for w in rows)
     ):
         result.append(
             issue("missing_weight", f"套餐倍率未知，无法合并{label}或配速", ["usage", "pace"], key)

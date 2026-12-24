@@ -127,6 +127,43 @@ class TestViews(unittest.TestCase):
         self.assertIn("1 个账号", row["reason"])
         self.assertNotIn(self.acc["id"], json.dumps(row))
 
+    def test_unused_fable_without_reset_does_not_report_missing_weight(self):
+        rows = []
+        for uid, used, reset in (("a", 0, None), ("b", 30, self.now + 1000)):
+            rows.append(
+                dict(
+                    self.acc,
+                    id=uid,
+                    plan="ultra",
+                    windows={
+                        "7d": {"used": 10, "cap": 100, "weight": 10, "reset": self.now + 1000},
+                        "fable/7d": {"used": used, "cap": 100, "weight": 5, "reset": reset},
+                    },
+                )
+            )
+        data = {"claude": {"accounts": rows, "checked": self.now}}
+        fable = detail("claude", data, self.now, ["detail"])["fable"]
+        self.assertEqual(fable["issues"], [])
+        self.assertAlmostEqual(fable["usedPct"], 15)
+        self.assertIsNone(fable["expectedUsedPct"])
+        self.assertIsNone(fable["paceUsedPp"])
+        rows[0]["windows"]["fable/7d"]["weight"] = None
+        fable = detail("claude", data, self.now, ["detail"])["fable"]
+        self.assertEqual(fable["issues"][0]["code"], "missing_weight")
+
+    def test_unused_week_without_reset_does_not_report_missing_weight(self):
+        self.data["codex"]["accounts"].append(
+            dict(
+                self.acc,
+                id="a002",
+                windows={"7d": {"used": 0, "cap": 50, "weight": 5, "reset": None}},
+            )
+        )
+        row = summary(self.data, self.now)["pools"][1]
+        self.assertEqual(row["issues"], [])
+        self.assertAlmostEqual(row["usedPct"], 10)
+        self.assertIsNone(row["expectedUsedPct"])
+
     def test_first_poll_is_not_a_failure(self):
         self.data["codex"]["error"] = "pending"
         s = summary(self.data, self.now)["pools"][1]
